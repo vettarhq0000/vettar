@@ -6,12 +6,12 @@
   <title>Vettar — Verified AI Stack Matcher &amp; Live Pricing Telemetry</title>
   <meta name="description" content="Zero-fluff AI stack matcher and live pricing telemetry across 34 major AI tools and OpenRouter API models. Independent, multilingual, verified daily." />
   <meta name="robots" content="index, follow" />
-  <link rel="canonical" href="https://vettar.pages.dev/" />
+  <link rel="canonical" href="https://vettar.vettar-hq.workers.dev/" />
 
   <meta property="og:title" content="Vettar — Verified AI Stack Matcher &amp; Live Pricing Telemetry" />
   <meta property="og:description" content="Match your optimal AI stack in 3 clicks and verify real billing tiers across 34 major AI tools + live API token pricing. Available in 6 languages." />
   <meta property="og:type" content="website" />
-  <meta property="og:url" content="https://vettar.pages.dev/" />
+  <meta property="og:url" content="https://vettar.vettar-hq.workers.dev/" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Vettar — AI Stack Matcher &amp; Live Pricing Telemetry" />
   <meta name="twitter:description" content="Zero sponsored rankings. 34 AI tools tracked automatically + live OpenRouter API model pricing." />
@@ -21,7 +21,7 @@
     "@context": "https://schema.org",
     "@type": "WebApplication",
     "name": "Vettar",
-    "url": "https://vettar.pages.dev/",
+    "url": "https://vettar.vettar-hq.workers.dev/",
     "inLanguage": ["en", "ko", "ja", "zh", "es", "de"],
     "applicationCategory": "BusinessApplication",
     "operatingSystem": "All",
@@ -70,8 +70,12 @@
     };
   </script>
 
-  <style>
-    :root { color-scheme: dark; }
+ <style>
+    :root {
+      color-scheme: dark;
+      --ease-toss: cubic-bezier(0.16, 1, 0.3, 1);
+      --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
     html.light { color-scheme: light; }
     body {
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
@@ -90,11 +94,211 @@
         linear-gradient(to bottom, rgba(15,17,21,0.045) 1px, transparent 1px);
       background-size: 32px 32px;
     }
-    .drawer-panel {
-      transform: translateX(100%);
-      transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+
+    /* 1. Brand Reticle Micro-Motion */
+    header a[href="#top"] svg {
+      transition: transform 0.55s var(--ease-toss);
     }
-    .drawer-open .drawer-panel { transform: translateX(0); }
+    header a[href="#top"]:hover svg {
+      transform: rotate(90deg) scale(1.06);
+    }
+
+    /* 2. Toss Tactile Press & Micro-Lift */
+    button, a[href], .choice-btn, .cat-pill, .tab-btn {
+      transition:
+        transform 0.32s var(--ease-spring),
+        background-color 0.22s ease,
+        border-color 0.22s ease,
+        color 0.2s ease,
+        box-shadow 0.25s ease;
+    }
+    button:active:not(:disabled),
+    a[href]:active,
+    .choice-btn:active,
+    .cat-pill:active,
+    .tab-btn:active {
+      transform: scale(0.965);
+      transition-duration: 0.08s;
+      transition-timing-function: ease-out;
+    }
+    .choice-btn:hover { transform: translateY(-1px); }
+    .choice-btn:active { transform: scale(0.975) translateY(0); }
+
+    /* 3. Sliding Pill Hosts & Capsules */
+    #desktopNav,
+    #mobileNav,
+    #billingToggleWrap,
+    #categoryPills,
+    #stepUseCase,
+    #stepBudget,
+    #stepPriority {
+      position: relative;
+    }
+    #desktopNav .tab-btn,
+    #mobileNav .tab-btn,
+    #billingToggleWrap button,
+    #categoryPills .cat-pill,
+    #stepUseCase .choice-btn,
+    #stepBudget .choice-btn,
+    #stepPriority .choice-btn {
+      position: relative;
+      z-index: 1;
+    }
+    #desktopNav .tab-btn[data-toss-active="true"],
+    #mobileNav .tab-btn[data-toss-active="true"],
+    #billingToggleWrap button[data-toss-active="true"],
+    #categoryPills .cat-pill[data-toss-active="true"],
+    #stepUseCase .choice-btn[data-toss-active="true"],
+    #stepBudget .choice-btn[data-toss-active="true"],
+    #stepPriority .choice-btn[data-toss-active="true"] {
+      background-color: transparent !important;
+      border-color: transparent !important;
+    }
+    .toss-pill {
+      position: absolute;
+      top: 0;
+      left: 0;
+      margin-top: 0 !important;
+      border-radius: 0.375rem;
+      pointer-events: none;
+      z-index: 0;
+      opacity: 0;
+      will-change: transform, width, height;
+      transition:
+        transform 0.44s var(--ease-toss),
+        width 0.38s var(--ease-toss),
+        height 0.38s var(--ease-toss),
+        opacity 0.2s ease,
+        background-color 0.25s ease,
+        border-color 0.25s ease;
+    }
+    .toss-pill[data-variant="nav"] {
+      background: rgba(245, 158, 11, 0.16);
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      box-shadow: 0 4px 14px -4px rgba(245, 158, 11, 0.25);
+    }
+    html.light .toss-pill[data-variant="nav"] {
+      background: #D97706;
+      border: 1px solid #B45309;
+      box-shadow: 0 4px 12px -2px rgba(217, 119, 6, 0.38);
+    }
+    .toss-pill[data-variant="billing"] {
+      background: #F59E0B;
+      border-radius: 0.25rem;
+      box-shadow: 0 2px 10px -2px rgba(245, 158, 11, 0.45);
+    }
+    .toss-pill[data-variant="cat"] {
+      background: rgba(245, 158, 11, 0.15);
+      border: 1px solid rgba(245, 158, 11, 0.85);
+      box-shadow: 0 2px 12px -3px rgba(245, 158, 11, 0.25);
+    }
+    html.light .toss-pill[data-variant="cat"] {
+      background: rgba(217, 119, 6, 0.12);
+      border: 1px solid #D97706;
+      box-shadow: 0 2px 10px -3px rgba(217, 119, 6, 0.22);
+    }
+    .toss-pill.toss-pill-overlay {
+      z-index: 2;
+      background: rgba(245, 158, 11, 0.14);
+      border: 1px solid rgba(245, 158, 11, 0.78);
+      box-shadow: 0 6px 18px -6px rgba(245, 158, 11, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    html.light .toss-pill.toss-pill-overlay {
+      background: rgba(217, 119, 6, 0.09);
+      border: 1.5px solid #D97706;
+      box-shadow: 0 4px 14px -4px rgba(217, 119, 6, 0.22);
+    }
+
+    /* 4. Inspector Drawer Spring Slide & Glass Blur */
+    #inspectorOverlay > div:first-child {
+      opacity: 0;
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      transition:
+        opacity 0.36s var(--ease-toss),
+        backdrop-filter 0.36s var(--ease-toss),
+        -webkit-backdrop-filter 0.36s var(--ease-toss);
+    }
+    #inspectorOverlay.drawer-open > div:first-child {
+      opacity: 1;
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+    }
+    .drawer-panel {
+      transform: translate3d(100%, 0, 0) scale(0.985);
+      opacity: 0.88;
+      will-change: transform, opacity;
+      transition: transform 0.44s var(--ease-toss), opacity 0.3s ease;
+    }
+    .drawer-open .drawer-panel {
+      transform: translate3d(0, 0, 0) scale(1);
+      opacity: 1;
+    }
+
+    /* Info Modal Spring Pop & Blur */
+    #infoModal > div:first-child {
+      opacity: 0;
+      backdrop-filter: blur(0px);
+      -webkit-backdrop-filter: blur(0px);
+      transition:
+        opacity 0.28s var(--ease-toss),
+        backdrop-filter 0.28s var(--ease-toss),
+        -webkit-backdrop-filter 0.28s var(--ease-toss);
+    }
+    #infoModal.modal-open > div:first-child {
+      opacity: 1;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+    #modalBox {
+      opacity: 0;
+      transform: translate3d(0, 14px, 0) scale(0.95);
+      transition: transform 0.36s var(--ease-toss), opacity 0.26s ease;
+    }
+    #infoModal.modal-open #modalBox {
+      opacity: 1;
+      transform: translate3d(0, 0, 0) scale(1);
+    }
+
+    /* 5. Staggered Card / Row / View Reveals */
+    @keyframes tossViewIn {
+      from { opacity: 0; transform: translate3d(0, 10px, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes tossCardIn {
+      from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.982); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes tossRowIn {
+      from { opacity: 0; transform: translate3d(0, 8px, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .toss-view-enter {
+      animation: tossViewIn 0.38s var(--ease-toss) both;
+    }
+    .toss-card-enter {
+      animation: tossCardIn 0.48s var(--ease-toss) both;
+      animation-delay: var(--toss-delay, 0ms);
+    }
+    .toss-row-enter {
+      animation: tossRowIn 0.34s var(--ease-toss) both;
+      animation-delay: var(--toss-delay, 0ms);
+    }
+    #radarTableBody tr:hover td:first-child .rounded {
+      transform: scale(1.06);
+      border-color: rgba(245, 158, 11, 0.6);
+      transition: transform 0.28s var(--ease-spring), border-color 0.22s ease;
+    }
+
+    /* Accessibility: Respect OS Reduced Motion */
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
     ::-webkit-scrollbar { width: 8px; height: 8px; }
     ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.25); border-radius: 4px; }
   </style>
@@ -1368,6 +1572,268 @@
     applyTheme(state.theme);
     syncAllTelemetry(false);
     fetchOpenRouter(false);
+  </script>
+  <!-- ====================================================================== -->
+  <!-- TOSS-STYLE MOTION ENGINE (5-PIECE FULL PACKAGE)                        -->
+  <!-- ====================================================================== -->
+  <script id="toss-motion-engine">
+    (function () {
+      const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const tickerRafs = new WeakMap();
+      let drawerHideTimer = null;
+      let modalHideTimer = null;
+      let lastMatcherSig = '';
+
+      // 1) Smooth Number Rolling Ticker (remembers previous value)
+      function animateNumber(el, targetVal, formatFn, duration = 420) {
+        if (!el) return;
+        const prevRaw = el.dataset.tossNum;
+        const startVal = prevRaw !== undefined ? parseFloat(prevRaw) : 0;
+        el.dataset.tossNum = String(targetVal);
+
+        if (reducedMotion() || Math.abs(targetVal - startVal) < 0.001) {
+          el.textContent = formatFn(targetVal);
+          return;
+        }
+
+        if (tickerRafs.has(el)) cancelAnimationFrame(tickerRafs.get(el));
+
+        const startTime = performance.now();
+        const step = (now) => {
+          const t = Math.min(1, (now - startTime) / duration);
+          const eased = 1 - Math.pow(1 - t, 4);
+          const cur = startVal + (targetVal - startVal) * eased;
+          el.textContent = formatFn(t >= 1 ? targetVal : cur);
+          if (t < 1) {
+            tickerRafs.set(el, requestAnimationFrame(step));
+          } else {
+            tickerRafs.delete(el);
+          }
+        };
+        tickerRafs.set(el, requestAnimationFrame(step));
+      }
+
+      function formatRollingMoney(val, isTargetInt, suffix) {
+        const num = isTargetInt
+          ? `$${Math.round(val).toLocaleString('en-US')}`
+          : (val <= 0.005 ? '$0' : `$${val.toFixed(2)}`);
+        return `${num}${suffix}`;
+      }
+
+      // 2) Sliding Pill Engine (append keeps space-y-2 layout intact)
+      function syncPill(container, activeEl, opts = {}) {
+        if (!container || !activeEl) return;
+        let pill = container.querySelector(':scope > .toss-pill');
+        if (!pill) {
+          pill = document.createElement('span');
+          pill.className = opts.overlay ? 'toss-pill toss-pill-overlay' : 'toss-pill';
+          pill.setAttribute('aria-hidden', 'true');
+          if (opts.variant) pill.dataset.variant = opts.variant;
+          container.append(pill);
+        }
+
+        container.querySelectorAll('[data-toss-active]').forEach((el) => el.removeAttribute('data-toss-active'));
+        activeEl.setAttribute('data-toss-active', 'true');
+
+        if (container.offsetWidth === 0 || activeEl.offsetWidth === 0) {
+          pill.style.opacity = '0';
+          return;
+        }
+
+        const isFirst = !pill.dataset.initialized;
+        if (isFirst || opts.instant) pill.style.transition = 'none';
+
+        pill.style.width = `${activeEl.offsetWidth}px`;
+        pill.style.height = `${activeEl.offsetHeight}px`;
+        pill.style.transform = `translate3d(${activeEl.offsetLeft}px, ${activeEl.offsetTop}px, 0)`;
+        pill.style.opacity = '1';
+
+        if (isFirst || opts.instant) {
+          void pill.offsetWidth;
+          pill.style.transition = '';
+          pill.dataset.initialized = '1';
+        }
+      }
+
+      function syncAllPills(instant = false) {
+        const dNav = document.getElementById('desktopNav');
+        const mNav = document.getElementById('mobileNav');
+        syncPill(dNav, dNav?.querySelector(`.tab-btn[data-tab="${state.tab}"]`), { variant: 'nav', instant });
+        syncPill(mNav, mNav?.querySelector(`.tab-btn[data-tab="${state.tab}"]`), { variant: 'nav', instant });
+
+        const uc = document.getElementById('stepUseCase');
+        const bd = document.getElementById('stepBudget');
+        const pr = document.getElementById('stepPriority');
+        syncPill(uc, uc?.querySelector(`.choice-btn[data-val="${state.useCase}"]`), { overlay: true, instant });
+        syncPill(bd, bd?.querySelector(`.choice-btn[data-val="${state.budget}"]`), { overlay: true, instant });
+        syncPill(pr, pr?.querySelector(`.choice-btn[data-val="${state.priority}"]`), { overlay: true, instant });
+
+        const bw = document.getElementById('billingToggleWrap');
+        syncPill(bw, document.getElementById(state.billing === 'mo' ? 'billMoBtn' : 'billYrBtn'), { variant: 'billing', instant });
+
+        const cp = document.getElementById('categoryPills');
+        syncPill(cp, cp?.querySelector(`.cat-pill[data-cat="${state.category}"]`), { variant: 'cat', instant });
+      }
+
+      // 3) Stagger Helper
+      function applyStagger(elements, className, stepMs = 45, maxCount = 14) {
+        if (reducedMotion()) return;
+        elements.forEach((el, idx) => {
+          if (idx >= maxCount) return;
+          el.classList.remove(className);
+          el.style.setProperty('--toss-delay', `${idx * stepMs}ms`);
+          void el.offsetWidth;
+          el.classList.add(className);
+        });
+      }
+
+      // 4) Non-destructive Function Wrappers
+      const _switchTab = window.switchTab;
+      window.switchTab = function (tab) {
+        const changed = state.tab !== tab;
+        _switchTab(tab);
+        if (changed) {
+          const sec = document.getElementById(`view-${tab}`);
+          if (sec) {
+            sec.classList.remove('toss-view-enter');
+            void sec.offsetWidth;
+            sec.classList.add('toss-view-enter');
+          }
+          if (tab === 'radar') {
+            applyStagger(Array.from(document.querySelectorAll('#radarTableBody tr')), 'toss-row-enter', 24, 14);
+          } else if (tab === 'api') {
+            applyStagger(Array.from(document.querySelectorAll('#apiTableBody tr')), 'toss-row-enter', 24, 14);
+          }
+        }
+        requestAnimationFrame(() => syncAllPills(false));
+      };
+
+      const _renderMatcherControls = window.renderMatcherControls;
+      window.renderMatcherControls = function () {
+        _renderMatcherControls();
+        requestAnimationFrame(() => syncAllPills(false));
+      };
+
+      const _renderMatcherResults = window.renderMatcherResults;
+      window.renderMatcherResults = function () {
+        _renderMatcherResults();
+        const { picked, totalMonthly } = computeMatchedStack();
+        const monthlySavings = Math.max(0, 115 - totalMonthly);
+        const annualSavings = Math.round(monthlySavings * 12);
+
+        const costEl = document.getElementById('matchTotalCost');
+        const saveEl = document.getElementById('matchAnnualSave');
+        const isCostInt = Number.isInteger(totalMonthly);
+
+        animateNumber(costEl, totalMonthly, (v) => formatRollingMoney(v, isCostInt, tr('perMo')), 440);
+        animateNumber(saveEl, annualSavings, (v) => formatRollingMoney(v, true, tr('perYr')), 500);
+
+        const sig = `${picked.map((p) => p.tool.id).join(',')}|${state.billing}|${state.lang}`;
+        if (sig !== lastMatcherSig) {
+          lastMatcherSig = sig;
+          applyStagger(Array.from(document.querySelectorAll('#matchCards > div')), 'toss-card-enter', 65, 3);
+        }
+      };
+
+      const _renderCategoryPills = window.renderCategoryPills;
+      window.renderCategoryPills = function () {
+        _renderCategoryPills();
+        requestAnimationFrame(() => syncAllPills(false));
+      };
+
+      const _renderRadarTable = window.renderRadarTable;
+      window.renderRadarTable = function () {
+        _renderRadarTable();
+        const isTyping = document.activeElement?.id === 'radarSearchInput';
+        if (!isTyping) {
+          applyStagger(Array.from(document.querySelectorAll('#radarTableBody tr')), 'toss-row-enter', 22, 14);
+        }
+      };
+
+      const _renderApiTable = window.renderApiTable;
+      window.renderApiTable = function () {
+        _renderApiTable();
+        const isTyping = document.activeElement?.id === 'apiSearchInput';
+        if (!isTyping) {
+          applyStagger(Array.from(document.querySelectorAll('#apiTableBody tr')), 'toss-row-enter', 22, 14);
+        }
+      };
+
+      const _updateStatusStripLabels = window.updateStatusStripLabels;
+      window.updateStatusStripLabels = function () {
+        _updateStatusStripLabels();
+        const trackedEl = document.getElementById('statTracked');
+        const driftEl = document.getElementById('statDrift');
+        const trackedVal = state.telemetry?.summary?.totalTracked || TOOLS.length;
+        const driftVal = state.telemetry?.summary?.driftCount ?? 0;
+        animateNumber(trackedEl, trackedVal, (v) => String(Math.round(v)), 520);
+        animateNumber(driftEl, driftVal, (v) => String(Math.round(v)), 420);
+      };
+
+      // 5) Spring Drawer & Modal Overrides
+      const _openDrawer = window.openDrawer;
+      window.openDrawer = function (toolId) {
+        clearTimeout(drawerHideTimer);
+        const overlay = document.getElementById('inspectorOverlay');
+        const wasOpen = overlay.classList.contains('drawer-open');
+        _openDrawer(toolId);
+
+        if (!wasOpen) {
+          overlay.classList.remove('drawer-open');
+          void overlay.offsetWidth;
+          requestAnimationFrame(() => overlay.classList.add('drawer-open'));
+        }
+
+        const t = TOOLS.find((x) => x.id === toolId);
+        const scoreEl = document.querySelector('#drawerContent .text-lg.text-amber-400');
+        if (t && scoreEl) {
+          scoreEl.dataset.tossNum = '0';
+          animateNumber(scoreEl, t.rating, (v) => v.toFixed(1), 480);
+        }
+        applyStagger(Array.from(document.querySelectorAll('#drawerContent > *')), 'toss-card-enter', 45, 8);
+      };
+
+      window.closeDrawer = function () {
+        state.openDrawerToolId = null;
+        const overlay = document.getElementById('inspectorOverlay');
+        overlay.classList.remove('drawer-open');
+        clearTimeout(drawerHideTimer);
+        drawerHideTimer = setTimeout(() => overlay.classList.add('hidden'), 380);
+      };
+
+      const _openModal = window.openModal;
+      window.openModal = function (key) {
+        clearTimeout(modalHideTimer);
+        const modal = document.getElementById('infoModal');
+        _openModal(key);
+        modal.classList.remove('modal-open');
+        void modal.offsetWidth;
+        requestAnimationFrame(() => modal.classList.add('modal-open'));
+      };
+
+      window.closeModal = function () {
+        state.openModalKey = null;
+        const modal = document.getElementById('infoModal');
+        modal.classList.remove('modal-open');
+        clearTimeout(modalHideTimer);
+        modalHideTimer = setTimeout(() => modal.classList.add('hidden'), 300);
+      };
+
+      // Boot Motion Layer
+      let resizeTimer = null;
+      window.addEventListener('resize', () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => syncAllPills(true), 60);
+      });
+
+      requestAnimationFrame(() => {
+        syncAllPills(true);
+        const stepCards = Array.from(document.querySelectorAll('#view-matcher > .grid > .surface-card'));
+        applyStagger(stepCards, 'toss-card-enter', 70, 3);
+        window.updateStatusStripLabels();
+        window.renderMatcherResults();
+      });
+    })();
   </script>
 </body>
 </html>
