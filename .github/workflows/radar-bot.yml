@@ -2,7 +2,6 @@ name: Vettar Live Pricing Telemetry Bot
 
 on:
   schedule:
-    # Runs automatically every 6 hours (00:00, 06:00, 12:00, 18:00 UTC)
     - cron: '0 */6 * * *'
   workflow_dispatch:
 
