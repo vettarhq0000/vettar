@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://vettar.pages.dev/sitemap.xml
+Sitemap: https://vettar.vettar-hq.workers.dev/sitemap.xml
