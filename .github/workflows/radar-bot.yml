@@ -1,0 +1,37 @@
+name: Vettar Live Pricing Telemetry Bot
+
+on:
+  schedule:
+    # Runs automatically every 6 hours (00:00, 06:00, 12:00, 18:00 UTC)
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  scan-pricing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run Vettar 34-endpoint telemetry scan
+        run: node scripts/check_radar.mjs
+
+      - name: Commit updated radar-status.json
+        run: |
+          git config user.name "vettar-bot"
+          git config user.email "bot@vettar.pages.dev"
+          if git diff --quiet radar-status.json; then
+            echo "No telemetry changes detected."
+          else
+            git add radar-status.json
+            git commit -m "chore(radar): update verified pricing telemetry"
+            git push
+          fi
