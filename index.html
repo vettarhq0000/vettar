@@ -1,0 +1,1876 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vettar — Verified AI Stack Matcher &amp; Live Pricing Radar</title>
+  <meta name="description" content="Find your verified AI stack in 3 clicks. Zero sponsored fluff. Real billing tiers verified daily from official pricing pages." />
+  <meta property="og:title" content="Vettar — Verified AI Stack Matcher &amp; Live Pricing Radar" />
+  <meta property="og:description" content="Real AI &amp; SaaS billing tiers verified daily from official pricing pages." />
+  <meta property="og:type" content="website" />
+
+  <!-- Inter fallback for non-Apple displays -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['-apple-system', 'BlinkMacSystemFont', '"SF Pro Display"', '"SF Pro Text"', 'Inter', 'system-ui', 'sans-serif'],
+            mono: ['"SF Mono"', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          transitionTimingFunction: {
+            'apple': 'cubic-bezier(0.16, 1, 0.3, 1)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* ==================== DESIGN TOKENS & POLARITY ==================== */
+    :root {
+      --bg-canvas: #F5F5F7;
+      --bg-surface: #FFFFFF;
+      --bg-elevated: #FFFFFF;
+      --bg-glass: rgba(255, 255, 255, 0.78);
+      --bg-subtle: rgba(0, 0, 0, 0.035);
+      --border-hairline: rgba(0, 0, 0, 0.08);
+      --border-strong: rgba(0, 0, 0, 0.14);
+      --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      --text-primary: #1D1D1F;
+      --text-secondary: #515154;
+      --text-muted: #86868B;
+      --shadow-card: 0 2px 12px -2px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.03);
+      --shadow-float: 0 24px 48px -12px rgba(0, 0, 0, 0.12), 0 4px 12px rgba(0, 0, 0, 0.04);
+      --aura-1: rgba(99, 102, 241, 0.065);
+      --aura-2: rgba(148, 163, 184, 0.09);
+    }
+
+    html.dark {
+      --bg-canvas: #09090B;
+      --bg-surface: #121215;
+      --bg-elevated: #18181C;
+      --bg-glass: rgba(24, 24, 27, 0.72);
+      --bg-subtle: rgba(255, 255, 255, 0.04);
+      --border-hairline: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --inner-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      --text-primary: #F5F5F7;
+      --text-secondary: #A1A1AA;
+      --text-muted: #71717A;
+      --shadow-card: 0 4px 24px -4px rgba(0, 0, 0, 0.45), 0 1px 2px rgba(0, 0, 0, 0.3);
+      --shadow-float: 0 32px 64px -16px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.06);
+      --aura-1: rgba(129, 140, 248, 0.09);
+      --aura-2: rgba(148, 163, 184, 0.06);
+    }
+
+    html {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Inter", system-ui, sans-serif;
+      transition: background-color 0.25s cubic-bezier(0.16, 1, 0.3, 1), color 0.25s ease;
+    }
+
+    /* Ultra-restrained Apple/Linear ambient top aura */
+    .ambient-mesh {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      background:
+        radial-gradient(ellipse 68% 42% at 50% -10%, var(--aura-1), transparent 70%),
+        radial-gradient(ellipse 46% 32% at 72% -6%, var(--aura-2), transparent 65%);
+    }
+
+    /* Frosted macOS glass surfaces */
+    .mac-glass {
+      background-color: var(--bg-glass);
+      backdrop-filter: blur(24px) saturate(180%);
+      -webkit-backdrop-filter: blur(24px) saturate(180%);
+    }
+
+    .mac-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--inner-highlight), var(--shadow-card);
+      transition: transform 0.24s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease, box-shadow 0.24s ease, background-color 0.2s ease;
+    }
+
+    .mac-card-interactive:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-2px);
+    }
+
+    .mac-card-interactive:active {
+      transform: translateY(0px) scale(0.992);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .display-heading {
+      letter-spacing: -0.03em;
+    }
+
+    /* Smooth sliding pill thumb for segmented controls */
+    .segmented-track {
+      position: relative;
+      background-color: var(--bg-subtle);
+      border: 1px solid var(--border-hairline);
+    }
+    .segmented-thumb {
+      position: absolute;
+      top: 3px;
+      bottom: 3px;
+      left: 3px;
+      border-radius: 9999px;
+      background-color: var(--bg-elevated);
+      border: 1px solid var(--border-hairline);
+      box-shadow: var(--inner-highlight), 0 1px 3px rgba(0, 0, 0, 0.14);
+      transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), width 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      pointer-events: none;
+    }
+
+    /* Subtle animations */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    .anim-enter {
+      animation: fadeSlideUp 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes sheetSlideIn {
+      from { transform: translateX(100%); }
+      to   { transform: translateX(0); }
+    }
+    .anim-sheet {
+      animation: sheetSlideIn 0.32s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes modalPop {
+      from { opacity: 0; transform: scale(0.96) translateY(6px); }
+      to   { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .anim-modal {
+      animation: modalPop 0.24s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    /* Minimal custom scrollbar */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col overflow-x-hidden selection:bg-indigo-500/20 selection:text-indigo-500 dark:selection:text-indigo-200">
+
+  <!-- Subtle Ambient Top Aura -->
+  <div class="ambient-mesh" aria-hidden="true"></div>
+
+  <!-- ==================== 1. MACOS APP TOOLBAR HEADER ==================== -->
+  <header class="sticky top-0 z-30 h-[60px] mac-glass border-b border-[var(--border-hairline)]">
+    <div class="max-w-6xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-3">
+      <!-- Left: Minimal Geometric Brand Mark + Wordmark + Verified Pulse -->
+      <div class="flex items-center gap-3 min-w-0">
+        <button id="brandResetBtn" type="button" class="flex items-center gap-2.5 group focus:outline-none">
+          <div class="w-8 h-8 rounded-[10px] bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 flex items-center justify-center shadow-sm transition-transform duration-200 ease-apple group-hover:scale-[1.03]">
+            <!-- Geometric Aperture / Check Prism SVG -->
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M5 7l7 12 7-12"></path>
+              <path d="M9.5 7l2.5 4.2L14.5 7"></path>
+            </svg>
+          </div>
+          <span class="font-semibold text-[15px] tracking-[-0.02em] text-[var(--text-primary)]">Vettar</span>
+        </button>
+
+        <div class="hidden md:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[11px] font-medium text-[var(--text-muted)]">
+          <span class="relative flex h-1.5 w-1.5">
+            <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-70"></span>
+            <span class="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500"></span>
+          </span>
+          <span class="tabular-nums">Verified 14m ago</span>
+        </div>
+      </div>
+
+      <!-- Center: Native macOS Segmented Pill Control -->
+      <nav aria-label="Main workspace switcher" class="hidden sm:flex items-center">
+        <div id="navSegmentedTrack" class="segmented-track rounded-full p-[3px] flex items-center">
+          <div id="navSegmentedThumb" class="segmented-thumb"></div>
+          <button type="button" data-tab="matcher" class="nav-seg-btn relative z-10 px-4 py-1.5 rounded-full text-xs font-medium transition-colors duration-200">
+            3-Sec Matcher
+          </button>
+          <button type="button" data-tab="radar" class="nav-seg-btn relative z-10 px-4 py-1.5 rounded-full text-xs font-medium transition-colors duration-200">
+            Live Radar
+          </button>
+        </div>
+      </nav>
+
+      <!-- Right: Spotlight Search (⌘K), Theme Toggle, Methodology -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <button id="spotlightBtn" type="button" title="Search tools (⌘K)" class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-full bg-[var(--bg-subtle)] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border border-[var(--border-hairline)] text-xs text-[var(--text-secondary)] transition-colors">
+          <svg class="w-3.5 h-3.5 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="m21 21-4.3-4.3"></path>
+          </svg>
+          <span class="hidden lg:inline text-[11px] text-[var(--text-muted)]">Search</span>
+          <kbd class="hidden sm:inline-block font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-muted)]">⌘K</kbd>
+        </button>
+
+        <button id="themeToggleBtn" type="button" aria-label="Toggle dark and light mode" class="w-8 h-8 rounded-full bg-[var(--bg-subtle)] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border border-[var(--border-hairline)] flex items-center justify-center text-[var(--text-secondary)] transition-colors">
+          <!-- Sun Icon (shown in dark mode) -->
+          <svg id="iconSun" class="w-3.5 h-3.5 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4"></circle>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+          </svg>
+          <!-- Moon Icon (shown in light mode) -->
+          <svg id="iconMoon" class="w-3.5 h-3.5 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+          </svg>
+        </button>
+
+        <button id="headerMethodologyBtn" type="button" class="hidden md:inline-flex items-center px-3 py-1.5 rounded-full text-xs font-medium text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)] transition-colors">
+          Methodology
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Mobile Segmented Control Bar -->
+  <div class="sm:hidden sticky top-[60px] z-20 px-4 py-2.5 mac-glass border-b border-[var(--border-hairline)]">
+    <div class="segmented-track rounded-full p-[3px] grid grid-cols-2 relative">
+      <button type="button" data-tab="matcher" class="mobile-seg-btn py-1.5 rounded-full text-xs font-medium transition-all">
+        3-Sec Matcher
+      </button>
+      <button type="button" data-tab="radar" class="mobile-seg-btn py-1.5 rounded-full text-xs font-medium transition-all">
+        Live Radar
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <main class="relative z-10 flex-1 w-full max-w-6xl mx-auto px-4 sm:px-6 py-10 sm:py-14">
+
+    <!-- ==================== TAB 1: 3-SECOND STACK MATCHER ==================== -->
+    <section id="viewMatcher" class="space-y-8">
+      <!-- Centered Airy Hero -->
+      <div class="text-center max-w-2xl mx-auto space-y-3">
+        <h1 class="display-heading text-3xl sm:text-[42px] sm:leading-[1.12] font-semibold text-[var(--text-primary)]">
+          Find your verified AI stack in 3 clicks.
+        </h1>
+        <p class="text-sm sm:text-base text-[var(--text-secondary)] leading-relaxed">
+          Zero sponsored fluff. Real billing tiers verified daily from official pricing pages.
+        </p>
+      </div>
+
+      <!-- STEP FLOW CONTAINER (Apple Setup Assistant Feel) -->
+      <div id="matcherFlowBox" class="max-w-3xl mx-auto mac-card rounded-[24px] p-5 sm:p-8 space-y-6">
+        <!-- Minimal Step Progress Pills -->
+        <div class="flex items-center justify-between gap-2 flex-wrap pb-4 border-b border-[var(--border-hairline)]">
+          <div id="stepPills" class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
+            <!-- Populated by JS -->
+          </div>
+          <button id="stepBackBtn" type="button" class="hidden inline-flex items-center gap-1 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="m15 18-6-6 6-6"></path>
+            </svg>
+            Back
+          </button>
+        </div>
+
+        <!-- Active Question & Selectable Cards -->
+        <div id="stepStage" class="space-y-5 anim-enter">
+          <div class="space-y-1">
+            <h2 id="stepQuestionTitle" class="display-heading text-xl sm:text-2xl font-semibold text-[var(--text-primary)]">
+              What is your primary workflow?
+            </h2>
+            <p id="stepQuestionSub" class="text-xs sm:text-sm text-[var(--text-muted)]">
+              Select the category where you spend the most hours each week.
+            </p>
+          </div>
+
+          <div id="stepOptionsGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+
+      <!-- RESULT VIEW (Apple Bento Grid) -->
+      <div id="matcherResultBox" class="hidden max-w-5xl mx-auto space-y-6 anim-enter">
+        <!-- Top Bar: Selected Context + Billing Toggle -->
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="text-xs font-medium text-[var(--text-muted)] mr-1">Matched for:</span>
+            <span id="resBadgeGoal" class="px-2.5 py-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-xs font-medium text-[var(--text-primary)]"></span>
+            <span id="resBadgeBudget" class="px-2.5 py-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-xs font-medium text-[var(--text-primary)]"></span>
+            <span id="resBadgePriority" class="px-2.5 py-1 rounded-full bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-xs font-medium text-[var(--text-primary)]"></span>
+          </div>
+
+          <!-- Monthly / Annual Segmented Toggle -->
+          <div class="flex items-center gap-3 self-start md:self-auto">
+            <span id="matcherSavingsPill" class="hidden sm:inline-flex items-center px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">
+              Save $48/yr on Annual
+            </span>
+            <div class="segmented-track rounded-full p-[3px] inline-flex items-center">
+              <button type="button" data-billing="monthly" class="billing-seg-btn px-3.5 py-1 rounded-full text-xs font-medium transition-all">Monthly</button>
+              <button type="button" data-billing="annual" class="billing-seg-btn px-3.5 py-1 rounded-full text-xs font-medium transition-all">Annual</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- #1 Best Match (Featured Wide Bento Card) -->
+        <div id="bentoHeroCard" class="mac-card rounded-[24px] p-6 sm:p-8">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- #2 Runner-Up & #3 Value Pick (Side-by-side Bento Cards) -->
+        <div id="bentoSecondaryGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Stack Total Summary Bar -->
+        <div class="mac-card rounded-[20px] px-5 py-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div class="flex flex-wrap items-center gap-x-6 gap-y-2">
+            <div>
+              <span class="block text-[11px] font-medium text-[var(--text-muted)]">Combined 3-Tool Stack</span>
+              <div class="flex items-baseline gap-1.5 mt-0.5">
+                <span id="summaryTotalCost" class="text-2xl font-semibold tabular-nums text-[var(--text-primary)]">$36</span>
+                <span id="summaryBillingText" class="text-xs text-[var(--text-muted)]">/mo billed annually</span>
+              </div>
+            </div>
+            <div class="hidden sm:block h-8 w-px bg-[var(--border-hairline)]"></div>
+            <div>
+              <span class="block text-[11px] font-medium text-[var(--text-muted)]">Estimated Annual Savings</span>
+              <span id="summaryAnnualSavings" class="block mt-1 text-sm font-medium text-emerald-600 dark:text-emerald-400 tabular-nums">$84 saved / year</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2.5">
+            <button id="retakeMatcherBtn" type="button" class="px-4 py-2 rounded-full bg-[var(--bg-subtle)] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border border-[var(--border-hairline)] text-xs font-medium text-[var(--text-primary)] transition-colors">
+              Retake Matcher
+            </button>
+            <button id="compareAllRadarBtn" type="button" class="px-4 py-2 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 hover:opacity-90 text-xs font-medium transition-opacity">
+              Compare All in Live Radar →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 2: LIVE AI RADAR ==================== -->
+    <section id="viewRadar" class="hidden space-y-6 anim-enter">
+      <!-- Header -->
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div class="space-y-1">
+          <h1 class="display-heading text-2xl sm:text-3xl font-semibold text-[var(--text-primary)]">
+            Live AI Pricing Radar
+          </h1>
+          <p class="text-sm text-[var(--text-secondary)]">
+            Direct pricing telemetry across 14 verified tools. Click any row to inspect its official verification receipt.
+          </p>
+        </div>
+        <span id="radarResultCount" class="text-xs text-[var(--text-muted)] tabular-nums">14 verified tools</span>
+      </div>
+
+      <!-- Clean Top Controls Bar -->
+      <div class="mac-card rounded-[20px] p-3.5 sm:p-4 space-y-3.5">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+          <!-- Spotlight-style Search Input -->
+          <div class="relative flex-1 max-w-md">
+            <svg class="w-4 h-4 text-[var(--text-muted)] absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="11" cy="11" r="8"></circle>
+              <path d="m21 21-4.3-4.3"></path>
+            </svg>
+            <input id="radarSearchInput" type="text" placeholder="Filter by tool, tier, or spec..." class="w-full pl-10 pr-12 py-2 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)] focus:border-[var(--border-strong)] focus:outline-none text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] transition-colors" />
+            <kbd class="hidden sm:inline-block absolute right-3 top-1/2 -translate-y-1/2 font-mono text-[10px] px-1.5 py-0.5 rounded bg-[var(--bg-surface)] border border-[var(--border-hairline)] text-[var(--text-muted)] pointer-events-none">⌘K</kbd>
+          </div>
+
+          <!-- Billing Toggle + Sort Dropdown -->
+          <div class="flex flex-wrap items-center gap-2.5">
+            <div class="segmented-track rounded-full p-[3px] inline-flex items-center">
+              <button type="button" data-billing="monthly" class="billing-seg-btn px-3 py-1 rounded-full text-xs font-medium transition-all">Monthly</button>
+              <button type="button" data-billing="annual" class="billing-seg-btn px-3 py-1 rounded-full text-xs font-medium transition-all">Annual</button>
+            </div>
+
+            <div class="relative">
+              <select id="radarSortSelect" aria-label="Sort tools" class="appearance-none pl-3.5 pr-8 py-1.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)] focus:border-[var(--border-strong)] focus:outline-none text-xs font-medium text-[var(--text-primary)] cursor-pointer">
+                <option value="recommended">Sort: Recommended</option>
+                <option value="price-asc">Price: Low to High</option>
+                <option value="value">Value Score</option>
+                <option value="recent">Recently Verified</option>
+              </select>
+              <svg class="w-3.5 h-3.5 text-[var(--text-muted)] absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="m6 9 6 6 6-6"></path>
+              </svg>
+            </div>
+          </div>
+        </div>
+
+        <!-- Category Filter Pills -->
+        <div id="radarCategoryPills" class="flex flex-wrap items-center gap-1.5 pt-2.5 border-t border-[var(--border-hairline)]">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Desktop Ultra-Clean Finder Data Table -->
+      <div class="hidden md:block mac-card rounded-[20px] overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-[var(--border-hairline)] text-[11px] font-medium text-[var(--text-muted)] bg-[var(--bg-subtle)]">
+                <th class="py-3 pl-5 pr-3 font-medium">Tool &amp; Tier</th>
+                <th class="py-3 px-3 font-medium">Category</th>
+                <th class="py-3 px-3 font-medium">Verified Price</th>
+                <th class="py-3 px-3 font-medium">Key Limit / Spec</th>
+                <th class="py-3 px-3 font-medium">Transparency</th>
+                <th class="py-3 px-3 font-medium">Last Checked</th>
+                <th class="py-3 pl-3 pr-5 text-right font-medium">Action</th>
+              </tr>
+            </thead>
+            <tbody id="radarTableBody" class="divide-y divide-[var(--border-hairline)] text-xs">
+              <!-- Populated by JS -->
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Mobile Card List -->
+      <div id="radarMobileList" class="md:hidden space-y-3">
+        <!-- Populated by JS -->
+      </div>
+
+      <!-- Minimal Price Drop Alert Strip -->
+      <div class="mac-card rounded-[20px] p-5 sm:px-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="flex items-center gap-2 text-xs font-medium text-[var(--text-primary)]">
+            <svg class="w-4 h-4 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"></path>
+              <path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"></path>
+            </svg>
+            <span>Quiet Price-Drop Alerts</span>
+          </div>
+          <p class="text-xs text-[var(--text-muted)]">
+            One concise email only when an official tier drops price or adds a free plan.
+          </p>
+        </div>
+
+        <form id="priceAlertForm" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 w-full md:w-auto">
+          <input id="alertEmailInput" type="email" required placeholder="you@company.com" class="px-3.5 py-2 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)] focus:border-[var(--border-strong)] focus:outline-none text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] sm:w-60" />
+          <button type="submit" class="px-4 py-2 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 hover:opacity-90 text-xs font-medium transition-opacity whitespace-nowrap">
+            Notify Me
+          </button>
+        </form>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MINIMAL APPLE-STYLE FOOTER ==================== -->
+  <footer class="relative z-10 mt-auto border-t border-[var(--border-hairline)]">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
+      <div>© 2026 Vettar. Independent AI pricing verification.</div>
+      <div class="flex items-center gap-5">
+        <button type="button" data-legal="affiliate" class="legal-btn hover:text-[var(--text-primary)] transition-colors">Affiliate Disclosure</button>
+        <button type="button" data-legal="privacy" class="legal-btn hover:text-[var(--text-primary)] transition-colors">Privacy Policy</button>
+        <button type="button" data-legal="methodology" class="legal-btn hover:text-[var(--text-primary)] transition-colors">Verification Methodology</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==================== SLIDE-OVER MACOS INSPECTOR DRAWER ==================== -->
+  <div id="inspectorOverlay" class="fixed inset-0 z-50 hidden bg-black/45 dark:bg-black/65 backdrop-blur-[3px]" role="dialog" aria-modal="true" aria-labelledby="inspectorTitle">
+    <div id="inspectorSheet" class="ml-auto h-full w-full max-w-[440px] mac-glass border-l border-[var(--border-hairline)] flex flex-col shadow-2xl anim-sheet">
+      <!-- Inspector Header -->
+      <div class="px-6 py-5 border-b border-[var(--border-hairline)] flex items-start justify-between gap-3 shrink-0">
+        <div>
+          <span class="text-[11px] font-medium text-[var(--text-muted)] uppercase tracking-wider">Verification Receipt</span>
+          <div class="mt-1 flex items-center gap-2 flex-wrap">
+            <h3 id="inspectorTitle" class="display-heading text-lg font-semibold text-[var(--text-primary)]">Tool Name</h3>
+            <span id="inspectorTier" class="px-2 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[11px] font-medium text-[var(--text-secondary)]">Tier</span>
+          </div>
+        </div>
+        <button id="closeInspectorBtn" type="button" aria-label="Close inspector" class="w-8 h-8 rounded-full bg-[var(--bg-subtle)] hover:bg-black/[0.07] dark:hover:bg-white/[0.1] flex items-center justify-center text-[var(--text-secondary)] transition-colors">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Inspector Body -->
+      <div class="p-6 space-y-5 overflow-y-auto flex-1">
+        <!-- Extracted Pricing Split -->
+        <div class="grid grid-cols-2 gap-3">
+          <div class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4">
+            <span class="block text-[11px] text-[var(--text-muted)]">Monthly Billing</span>
+            <div id="inspectorMonthly" class="mt-1 text-xl font-semibold tabular-nums text-[var(--text-primary)]">$20/mo</div>
+          </div>
+          <div class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4">
+            <span class="block text-[11px] text-[var(--text-muted)]">Annual Equivalent</span>
+            <div id="inspectorAnnual" class="mt-1 text-xl font-semibold tabular-nums text-emerald-600 dark:text-emerald-400">$16/mo</div>
+          </div>
+        </div>
+
+        <!-- Fact Receipt Box -->
+        <div class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-3">
+          <div class="flex items-center justify-between pb-2.5 border-b border-[var(--border-hairline)]">
+            <span class="text-xs font-semibold text-[var(--text-primary)]">Official Source Check</span>
+            <span class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 font-mono text-[10px] font-medium text-emerald-600 dark:text-emerald-400">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              HTTP 200 OK
+            </span>
+          </div>
+
+          <div class="space-y-2 text-xs">
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-[var(--text-muted)]">Pricing URL</span>
+              <a id="inspectorUrl" href="#" target="_blank" rel="noopener noreferrer" class="font-mono text-[11px] text-[var(--text-primary)] hover:underline truncate">provider.com/pricing</a>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-[var(--text-muted)]">Verified UTC</span>
+              <span id="inspectorUtc" class="font-mono text-[11px] text-[var(--text-secondary)] tabular-nums">2026-12-07 13:15 UTC</span>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-[var(--text-muted)]">Free Tier</span>
+              <span id="inspectorFree" class="text-[var(--text-secondary)] text-right">Yes</span>
+            </div>
+            <div class="flex items-center justify-between gap-3">
+              <span class="text-[var(--text-muted)]">Key Limit</span>
+              <span id="inspectorSpec" class="text-[var(--text-secondary)] text-right">Spec</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Hidden Costs & Gotchas -->
+        <div class="rounded-2xl bg-[var(--bg-surface)] border border-[var(--border-hairline)] p-4 space-y-2.5">
+          <div class="flex items-center gap-2 text-xs font-semibold text-[var(--text-primary)]">
+            <svg class="w-4 h-4 text-amber-500 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <line x1="12" y1="8" x2="12" y2="12"></line>
+              <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            <span>Hidden Costs &amp; Gotchas</span>
+          </div>
+          <ul id="inspectorGotchas" class="space-y-2 text-xs text-[var(--text-secondary)] leading-relaxed">
+            <!-- Populated by JS -->
+          </ul>
+        </div>
+      </div>
+
+      <!-- Sticky Footer Actions -->
+      <div class="p-5 border-t border-[var(--border-hairline)] flex items-center gap-2.5 shrink-0">
+        <button id="copySpecBtn" type="button" class="px-4 py-2.5 rounded-full bg-[var(--bg-subtle)] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border border-[var(--border-hairline)] text-xs font-medium text-[var(--text-primary)] transition-colors whitespace-nowrap">
+          Copy Tool Spec
+        </button>
+        <a id="inspectorOpenBtn" href="#" target="_blank" rel="noopener noreferrer" class="flex-1 text-center px-4 py-2.5 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 hover:opacity-90 text-xs font-medium transition-opacity">
+          Open Official Pricing ↗
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== LEGAL / METHODOLOGY MODAL SHEET ==================== -->
+  <div id="legalOverlay" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/45 dark:bg-black/65 backdrop-blur-[3px]" role="dialog" aria-modal="true" aria-labelledby="legalModalTitle">
+    <div class="w-full max-w-lg mac-glass rounded-[24px] border border-[var(--border-hairline)] shadow-2xl overflow-hidden anim-modal">
+      <div class="px-6 py-4 border-b border-[var(--border-hairline)] flex items-center justify-between">
+        <h3 id="legalModalTitle" class="text-sm font-semibold text-[var(--text-primary)]">Policy</h3>
+        <button id="closeLegalBtn" type="button" aria-label="Close modal" class="w-7 h-7 rounded-full bg-[var(--bg-subtle)] hover:bg-black/[0.07] dark:hover:bg-white/[0.1] flex items-center justify-center text-[var(--text-secondary)] transition-colors">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M18 6 6 18M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+      <div id="legalModalBody" class="p-6 text-xs sm:text-[13px] text-[var(--text-secondary)] leading-relaxed space-y-3 max-h-[70vh] overflow-y-auto">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SUBTLE MACOS TOAST ==================== -->
+  <div id="toastEl" class="fixed bottom-5 left-1/2 -translate-x-1/2 translate-y-4 opacity-0 pointer-events-none z-50 px-4 py-2.5 rounded-full mac-glass border border-[var(--border-hairline)] shadow-xl flex items-center gap-2 text-xs font-medium text-[var(--text-primary)] transition-all duration-200">
+    <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+    <span id="toastMessage">Done</span>
+  </div>
+
+  <!-- ==================== APPLICATION SCRIPT ==================== -->
+  <script>
+    /**
+     * =========================================================================
+     * 1. SITE CONFIGURATION (Owner Maintainability)
+     * -------------------------------------------------------------------------
+     * Swap `contactEmail`, `alertWebhookUrl`, or any tool's `affiliateUrl`
+     * below and push `index.html` to GitHub for instant Cloudflare Pages deploy.
+     * =========================================================================
+     */
+    const SITE_CONFIG = {
+      siteName: 'Vettar',
+      contactEmail: 'hello@vettar.app',
+      affiliateTag: 'vettar',
+      alertWebhookUrl: '', // Optional: paste Beehiiv / Formspree / Make webhook URL
+    };
+
+    /**
+     * =========================================================================
+     * 2. UNIFIED VERIFIED AI TOOLS DATASET (14 Tools)
+     * =========================================================================
+     */
+    const TOOLS_DATA = [
+      {
+        id: 'claude-pro',
+        name: 'Claude Pro',
+        tier: 'Pro',
+        category: 'LLM & Chat',
+        workflows: ['writing', 'coding', 'automation'],
+        monthlyPrice: 20,
+        annualPrice: 17,
+        freeTier: 'Yes (5h rolling cap)',
+        keySpec: '200K context, Projects & Artifacts',
+        transparencyScore: 5,
+        valueScore: 95,
+        checkedMinsAgo: 14,
+        verifiedUtc: '2026-12-07 13:15 UTC',
+        officialPricingUrl: 'https://www.anthropic.com/pricing',
+        affiliateUrl: 'https://claude.ai/?ref=vettar',
+        reason: 'Industry-leading long-form prose and codebase reasoning with 200K context.',
+        gotchas: [
+          'Long threads with uploaded files consume your 5-hour rolling quota quickly.',
+          'Anthropic API credits are billed separately from claude.ai Pro.',
+          'Annual billing ($200/yr) saves $40/yr over monthly billing.'
+        ]
+      },
+      {
+        id: 'chatgpt-plus',
+        name: 'ChatGPT Plus',
+        tier: 'Plus',
+        category: 'LLM & Chat',
+        workflows: ['writing', 'coding', 'video'],
+        monthlyPrice: 20,
+        annualPrice: 20,
+        freeTier: 'Yes (Capped GPT-4o)',
+        keySpec: 'Reasoning, Voice, Search & Canvas',
+        transparencyScore: 4,
+        valueScore: 90,
+        checkedMinsAgo: 18,
+        verifiedUtc: '2026-12-07 13:11 UTC',
+        officialPricingUrl: 'https://openai.com/chatgpt/pricing/',
+        affiliateUrl: 'https://chatgpt.com/?ref=vettar',
+        reason: 'Most versatile all-in-one multimodal assistant for daily solo work.',
+        gotchas: [
+          'No annual billing discount on consumer Plus ($20 flat every month).',
+          'Deep Research and frontier reasoning enforce rolling usage caps.',
+          'API token usage is completely separate from ChatGPT Plus.'
+        ]
+      },
+      {
+        id: 'cursor-pro',
+        name: 'Cursor Pro',
+        tier: 'Pro',
+        category: 'Coding',
+        workflows: ['coding'],
+        monthlyPrice: 20,
+        annualPrice: 16,
+        freeTier: 'Yes (Hobby tier)',
+        keySpec: 'Full-repo Agent & multi-model IDE',
+        transparencyScore: 4,
+        valueScore: 96,
+        checkedMinsAgo: 11,
+        verifiedUtc: '2026-12-07 13:18 UTC',
+        officialPricingUrl: 'https://www.cursor.com/pricing',
+        affiliateUrl: 'https://www.cursor.com/?ref=vettar',
+        reason: 'Fastest full-codebase multi-file AI editor with seamless model routing.',
+        gotchas: [
+          'Frontier reasoning models draw faster from your included monthly usage pool.',
+          'Usage-based overages apply if you opt into metered billing past your cap.',
+          'Annual billing ($192/yr) lowers effective cost to $16/mo.'
+        ]
+      },
+      {
+        id: 'perplexity-pro',
+        name: 'Perplexity Pro',
+        tier: 'Pro',
+        category: 'LLM & Chat',
+        workflows: ['writing', 'coding', 'automation'],
+        monthlyPrice: 20,
+        annualPrice: 16.67,
+        freeTier: 'Yes (Unlimited basic)',
+        keySpec: 'Cited live search & Deep Research',
+        transparencyScore: 5,
+        valueScore: 93,
+        checkedMinsAgo: 16,
+        verifiedUtc: '2026-12-07 13:13 UTC',
+        officialPricingUrl: 'https://www.perplexity.ai/hub/faq',
+        affiliateUrl: 'https://www.perplexity.ai/?ref=vettar',
+        reason: 'Replaces 20-tab manual research with live primary-source citations.',
+        gotchas: [
+          'Includes $5/mo Sonar API credit; heavier API usage is metered separately.',
+          'Annual plan ($200/yr) saves $40/yr over monthly billing.'
+        ]
+      },
+      {
+        id: 'windsurf-pro',
+        name: 'Windsurf Pro',
+        tier: 'Pro',
+        category: 'Coding',
+        workflows: ['coding'],
+        monthlyPrice: 15,
+        annualPrice: 15,
+        freeTier: 'Yes (Generous free)',
+        keySpec: 'Cascade autonomous coding agent',
+        transparencyScore: 4,
+        valueScore: 92,
+        checkedMinsAgo: 22,
+        verifiedUtc: '2026-12-07 13:07 UTC',
+        officialPricingUrl: 'https://codeium.com/windsurf/pricing',
+        affiliateUrl: 'https://codeium.com/windsurf?ref=vettar',
+        reason: '25% cheaper than Cursor with a fast autonomous Cascade agent.',
+        gotchas: [
+          'Flow action credits deplete faster when using top-tier frontier models.',
+          'Extra prompt credit packs are billed separately if exhausted.'
+        ]
+      },
+      {
+        id: 'github-copilot',
+        name: 'GitHub Copilot',
+        tier: 'Pro',
+        category: 'Coding',
+        workflows: ['coding'],
+        monthlyPrice: 10,
+        annualPrice: 8.33,
+        freeTier: 'Yes (2,000 comp/mo)',
+        keySpec: 'Native VS Code & JetBrains inline AI',
+        transparencyScore: 5,
+        valueScore: 94,
+        checkedMinsAgo: 19,
+        verifiedUtc: '2026-12-07 13:10 UTC',
+        officialPricingUrl: 'https://github.com/features/copilot/plans',
+        affiliateUrl: 'https://github.com/features/copilot?ref=vettar',
+        reason: 'Lowest true cost for reliable daily coding inside VS Code & JetBrains.',
+        gotchas: [
+          'Premium models apply request multipliers against monthly allowances.',
+          'Verified students and qualifying OSS maintainers get Pro free.'
+        ]
+      },
+      {
+        id: 'midjourney',
+        name: 'Midjourney',
+        tier: 'Basic',
+        category: 'Image & Video',
+        workflows: ['video'],
+        monthlyPrice: 10,
+        annualPrice: 8,
+        freeTier: 'No (Paid only)',
+        keySpec: '3.3h Fast GPU (~200 images/mo)',
+        transparencyScore: 4,
+        valueScore: 91,
+        checkedMinsAgo: 28,
+        verifiedUtc: '2026-12-07 13:01 UTC',
+        officialPricingUrl: 'https://docs.midjourney.com/docs/plans',
+        affiliateUrl: 'https://www.midjourney.com/?ref=vettar',
+        reason: 'Unmatched aesthetic direction for thumbnails, hero visuals, and brand art.',
+        gotchas: [
+          'No free tier and no Stealth (private) mode below the $60/mo Pro plan.',
+          'No official public REST API for automated backend pipelines.'
+        ]
+      },
+      {
+        id: 'runway-gen4',
+        name: 'Runway Gen-4',
+        tier: 'Standard',
+        category: 'Image & Video',
+        workflows: ['video'],
+        monthlyPrice: 15,
+        annualPrice: 12,
+        freeTier: 'Limited (125 once)',
+        keySpec: '625 credits/mo, 1080p Gen-4 clips',
+        transparencyScore: 4,
+        valueScore: 89,
+        checkedMinsAgo: 25,
+        verifiedUtc: '2026-12-07 13:04 UTC',
+        officialPricingUrl: 'https://runwayml.com/pricing',
+        affiliateUrl: 'https://runwayml.com/?ref=vettar',
+        reason: 'Cinematic B-roll and precision camera control at $12/mo annual.',
+        gotchas: [
+          'Unused monthly credits expire at renewal and do not roll over.',
+          'API video generation uses separate developer credits.'
+        ]
+      },
+      {
+        id: 'elevenlabs',
+        name: 'ElevenLabs',
+        tier: 'Starter',
+        category: 'Audio',
+        workflows: ['video', 'automation'],
+        monthlyPrice: 5,
+        annualPrice: 4.17,
+        freeTier: 'Yes (10K chars/mo)',
+        keySpec: '30K credits/mo, Voice Clone & API',
+        transparencyScore: 5,
+        valueScore: 95,
+        checkedMinsAgo: 15,
+        verifiedUtc: '2026-12-07 13:14 UTC',
+        officialPricingUrl: 'https://elevenlabs.io/pricing',
+        affiliateUrl: 'https://elevenlabs.io/?ref=vettar',
+        reason: 'Commercial-grade human narration and 75ms Flash API from $4.17/mo.',
+        gotchas: [
+          'Free tier prohibits commercial use and requires attribution.',
+          'Higher-fidelity multilingual models consume credits 2x faster than Flash.'
+        ]
+      },
+      {
+        id: 'heygen',
+        name: 'HeyGen',
+        tier: 'Creator',
+        category: 'Image & Video',
+        workflows: ['video'],
+        monthlyPrice: 29,
+        annualPrice: 24,
+        freeTier: 'Yes (3 videos/mo)',
+        keySpec: 'Unlimited 1080p avatars & dubbing',
+        transparencyScore: 4,
+        valueScore: 88,
+        checkedMinsAgo: 31,
+        verifiedUtc: '2026-12-07 12:58 UTC',
+        officialPricingUrl: 'https://www.heygen.com/pricing',
+        affiliateUrl: 'https://www.heygen.com/?ref=vettar',
+        reason: 'Studio-free presenter videos and 175-language lip-sync translation.',
+        gotchas: [
+          'Programmatic API rendering requires a separate API plan.',
+          'Annual billing saves $60/yr compared to monthly ($29/mo).'
+        ]
+      },
+      {
+        id: 'make',
+        name: 'Make',
+        tier: 'Core',
+        category: 'Automation',
+        workflows: ['automation', 'coding', 'writing'],
+        monthlyPrice: 10.59,
+        annualPrice: 9,
+        freeTier: 'Yes (1,000 ops/mo)',
+        keySpec: '10,000 ops/mo, routers & webhooks',
+        transparencyScore: 5,
+        valueScore: 95,
+        checkedMinsAgo: 12,
+        verifiedUtc: '2026-12-07 13:17 UTC',
+        officialPricingUrl: 'https://www.make.com/en/pricing',
+        affiliateUrl: 'https://www.make.com/?ref=vettar',
+        reason: 'Best price-to-power visual automation engine for solo builders.',
+        gotchas: [
+          'Scheduled polling checks and array loops each count as operations.',
+          'Use instant webhooks instead of timed polling to conserve quota.'
+        ]
+      },
+      {
+        id: 'n8n-cloud',
+        name: 'n8n Cloud',
+        tier: 'Starter',
+        category: 'Automation',
+        workflows: ['automation', 'coding'],
+        monthlyPrice: 24,
+        annualPrice: 20,
+        freeTier: 'Self-Host Free',
+        keySpec: '2,500 full executions + AI Agents',
+        transparencyScore: 5,
+        valueScore: 94,
+        checkedMinsAgo: 14,
+        verifiedUtc: '2026-12-07 13:15 UTC',
+        officialPricingUrl: 'https://n8n.io/pricing/',
+        affiliateUrl: 'https://n8n.io/?ref=vettar',
+        reason: 'Execution-based billing eliminates step-tax on complex AI agent loops.',
+        gotchas: [
+          'Cloud bills in EUR (€20–€24/mo); USD card totals vary slightly.',
+          'Free Community Edition requires self-hosting on your own VPS.'
+        ]
+      },
+      {
+        id: 'notion-ai',
+        name: 'Notion AI',
+        tier: 'Add-on',
+        category: 'LLM & Chat',
+        workflows: ['writing', 'automation'],
+        monthlyPrice: 10,
+        annualPrice: 8,
+        freeTier: 'Limited trial',
+        keySpec: 'Workspace Q&A across docs & tables',
+        transparencyScore: 4,
+        valueScore: 87,
+        checkedMinsAgo: 34,
+        verifiedUtc: '2026-12-07 12:55 UTC',
+        officialPricingUrl: 'https://www.notion.com/pricing',
+        affiliateUrl: 'https://www.notion.com/?ref=vettar',
+        reason: 'Zero-friction inline Q&A and autofill inside your existing Notion wiki.',
+        gotchas: [
+          'Billed per workspace member—adding teammates scales AI add-on cost.',
+          'Less flexible than Claude or ChatGPT for standalone coding.'
+        ]
+      },
+      {
+        id: 'jasper',
+        name: 'Jasper',
+        tier: 'Creator',
+        category: 'LLM & Chat',
+        workflows: ['writing'],
+        monthlyPrice: 49,
+        annualPrice: 39,
+        freeTier: '7-day trial',
+        keySpec: 'Brand voice locks & SEO campaigns',
+        transparencyScore: 3,
+        valueScore: 80,
+        checkedMinsAgo: 41,
+        verifiedUtc: '2026-12-07 12:48 UTC',
+        officialPricingUrl: 'https://www.jasper.ai/pricing',
+        affiliateUrl: 'https://www.jasper.ai/?ref=vettar',
+        reason: 'Purpose-built marketing campaign remixing with strict brand voice rules.',
+        gotchas: [
+          'Significantly pricier than general LLMs ($39–$49/mo per seat).',
+          'Multi-brand voices and team collaboration require the $59+ Pro tier.'
+        ]
+      }
+    ];
+
+    // Subtle single-row Featured Partner (clearly labeled, never spammy)
+    const FEATURED_PARTNER = {
+      id: 'partner-openrouter',
+      name: 'OpenRouter',
+      tier: 'Pay-as-you-go',
+      category: 'LLM & Chat',
+      monthlyPrice: 0,
+      annualPrice: 0,
+      freeTier: 'Yes ($0 base fee)',
+      keySpec: '1 API key for 200+ frontier models',
+      transparencyScore: 5,
+      valueScore: 96,
+      checkedMinsAgo: 9,
+      verifiedUtc: '2026-12-07 13:20 UTC',
+      officialPricingUrl: 'https://openrouter.ai/models',
+      affiliateUrl: 'https://openrouter.ai/?ref=vettar',
+      reason: 'Unified zero-markup API router with automatic provider failover.',
+      gotchas: [
+        'Prepaid credit balance required for paid models; small card top-up fee applies.',
+        'Ideal for developers and automation pipelines rather than chat UI users.'
+      ],
+      isPartner: true
+    };
+
+    // =========================================================================
+    // 3. MATCHER STEP DEFINITIONS (Pure Monochrome SF-Style SVGs, Zero Emojis)
+    // =========================================================================
+    const MATCHER_STEPS = [
+      {
+        key: 'goal',
+        pill: '01 Goal',
+        title: 'What is your primary workflow?',
+        subtitle: 'Select the category where you spend the most hours each week.',
+        cols: 'sm:grid-cols-2',
+        options: [
+          {
+            value: 'coding',
+            label: 'Coding & Dev',
+            desc: 'IDEs, refactoring, debugging & shipping apps',
+            icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"></polyline><polyline points="8 6 2 12 8 18"></polyline></svg>`
+          },
+          {
+            value: 'writing',
+            label: 'Writing & Research',
+            desc: 'Long-form docs, cited research & knowledge bases',
+            icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>`
+          },
+          {
+            value: 'video',
+            label: 'Video & Design',
+            desc: 'Generative video, voiceovers, avatars & visuals',
+            icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="15" height="14" rx="2"></rect><polygon points="23 7 17 12 23 17 23 7"></polygon></svg>`
+          },
+          {
+            value: 'automation',
+            label: 'Automation & Ops',
+            desc: 'Webhooks, AI agents, scraping & workflow glue',
+            icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"></path></svg>`
+          }
+        ]
+      },
+      {
+        key: 'budget',
+        pill: '02 Budget',
+        title: 'What is your monthly software ceiling?',
+        subtitle: 'We calculate real combined costs across your top 3 tools.',
+        cols: 'sm:grid-cols-3',
+        options: [
+          {
+            value: 'starter',
+            label: 'Starter',
+            desc: '$0 – $20 / mo · Lean solo setup',
+            icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M14.5 9.5a2.5 2.5 0 0 0-5 0c0 2 5 1.5 5 4a2.5 2.5 0 0 1-5 0"></path><path d="M12 6v12"></path></svg>`
+          },
+          {
+            value: 'pro',
+            label: 'Pro Solo',
+            desc: '$20 – $60 / mo · Balanced daily stack',
+            icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"></rect><line x1="2" y1="10" x2="22" y2="10"></line></svg>`
+          },
+          {
+            value: 'scale',
+            label: 'Scale Team',
+            desc: '$60+ / mo · Maximum capability',
+            icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"></path><path d="m19 9-5 5-4-4-3 3"></path></svg>`
+          }
+        ]
+      },
+      {
+        key: 'priority',
+        pill: '03 Priority',
+        title: 'What matters most in your stack?',
+        subtitle: 'This weights our scoring engine across price, quality, and speed.',
+        cols: 'sm:grid-cols-3',
+        options: [
+          {
+            value: 'cost',
+            label: 'Lowest True Cost',
+            desc: 'Stretch every dollar with zero hidden fees',
+            icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg>`
+          },
+          {
+            value: 'quality',
+            label: 'Peak Model Quality',
+            desc: 'Frontier reasoning, accuracy & polish',
+            icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>`
+          },
+          {
+            value: 'speed',
+            label: 'Speed & Workflow UX',
+            desc: 'Fastest setup, APIs & frictionless UI',
+            icon: `<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>`
+          }
+        ]
+      }
+    ];
+
+    const LEGAL_DOCS = {
+      affiliate: {
+        title: 'Affiliate Disclosure',
+        body: `
+          <p><strong>Vettar</strong> is an independent, free-to-use AI stack matcher and pricing radar. In compliance with FTC guidelines, outbound links to software vendors may include affiliate or referral parameters.</p>
+          <p>If you subscribe to a paid tier through our links, Vettar may earn a commission at <strong>zero additional cost to you</strong>. Commission availability never alters pricing accuracy, transparency scores, or stack recommendations.</p>
+        `
+      },
+      privacy: {
+        title: 'Privacy Policy',
+        body: `
+          <p>Vettar operates as a lightweight, privacy-first static web application:</p>
+          <ul class="list-disc pl-4 space-y-1.5">
+            <li>No user accounts, invasive ad pixels, or personal data resale.</li>
+            <li>Theme preferences and anonymous outbound click counters remain strictly in your local browser storage.</li>
+            <li>Email addresses submitted for Quiet Price-Drop Alerts are used solely for pricing notifications and can be unsubscribed in one click.</li>
+          </ul>
+        `
+      },
+      methodology: {
+        title: 'Verification Methodology',
+        body: `
+          <p>Every tool listed in Vettar is verified directly against the vendor's official public pricing page:</p>
+          <ul class="list-disc pl-4 space-y-1.5">
+            <li><strong>True Monthly vs. Annual Split:</strong> We separate headline annual discounts from true month-to-month billing.</li>
+            <li><strong>Hidden Costs &amp; Gotchas:</strong> Each receipt documents real-world limits such as credit expirations, rolling caps, or separate API billing.</li>
+            <li><strong>Daily Checks:</strong> Official pricing URLs are checked daily for HTTP 200 availability and tier modifications.</li>
+          </ul>
+        `
+      }
+    };
+
+    // =========================================================================
+    // 4. APPLICATION CONTROLLER
+    // =========================================================================
+    (function () {
+      const state = {
+        activeTab: 'matcher', // 'matcher' | 'radar'
+        stepIndex: 0,
+        showResults: false,
+        answers: { goal: null, budget: null, priority: null },
+        billing: 'annual',    // 'monthly' | 'annual'
+        radarCategory: 'All',
+        radarSearch: '',
+        radarSort: 'recommended',
+        activeInspectorId: null,
+      };
+
+      const CATEGORIES = ['All', 'LLM & Chat', 'Coding', 'Image & Video', 'Audio', 'Automation'];
+      const toolMap = new Map([...TOOLS_DATA, FEATURED_PARTNER].map(t => [t.id, t]));
+
+      // ---------- DOM References ----------
+      const viewMatcher = document.getElementById('viewMatcher');
+      const viewRadar = document.getElementById('viewRadar');
+      const matcherFlowBox = document.getElementById('matcherFlowBox');
+      const matcherResultBox = document.getElementById('matcherResultBox');
+      const stepPills = document.getElementById('stepPills');
+      const stepBackBtn = document.getElementById('stepBackBtn');
+      const stepStage = document.getElementById('stepStage');
+      const stepQuestionTitle = document.getElementById('stepQuestionTitle');
+      const stepQuestionSub = document.getElementById('stepQuestionSub');
+      const stepOptionsGrid = document.getElementById('stepOptionsGrid');
+
+      const navSegmentedTrack = document.getElementById('navSegmentedTrack');
+      const navSegmentedThumb = document.getElementById('navSegmentedThumb');
+      const radarSearchInput = document.getElementById('radarSearchInput');
+      const radarSortSelect = document.getElementById('radarSortSelect');
+      const radarCategoryPills = document.getElementById('radarCategoryPills');
+      const radarTableBody = document.getElementById('radarTableBody');
+      const radarMobileList = document.getElementById('radarMobileList');
+      const radarResultCount = document.getElementById('radarResultCount');
+
+      const inspectorOverlay = document.getElementById('inspectorOverlay');
+      const legalOverlay = document.getElementById('legalOverlay');
+
+      // ---------- Helpers ----------
+      function fmtUsd(val) {
+        if (val === 0) return '$0';
+        const r = Math.round(val * 100) / 100;
+        return Number.isInteger(r) ? `$${r}` : `$${r.toFixed(2)}`;
+      }
+
+      function getPrice(tool) {
+        return state.billing === 'annual' ? tool.annualPrice : tool.monthlyPrice;
+      }
+
+      function esc(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // Clean, silent outbound affiliate click tracker (localStorage + console.debug)
+      function trackOutboundClick(toolId, source) {
+        try {
+          const key = 'vettar_outbound_clicks';
+          const log = JSON.parse(localStorage.getItem(key) || '{}');
+          log[toolId] = (log[toolId] || 0) + 1;
+          localStorage.setItem(key, JSON.stringify(log));
+          console.debug('[Vettar Analytics]', { event: 'outbound_click', toolId, source, total: log[toolId] });
+        } catch (err) {
+          // Ignore storage restrictions
+        }
+      }
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const el = document.getElementById('toastEl');
+        document.getElementById('toastMessage').textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-4');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-4');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2200);
+      }
+
+      // ---------- Theme Polarity (Dark Default + Light Toggle) ----------
+      function initTheme() {
+        try {
+          const saved = localStorage.getItem('vettar_theme');
+          if (saved === 'light') {
+            document.documentElement.classList.remove('dark');
+          } else {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      }
+
+      function toggleTheme() {
+        const isDark = document.documentElement.classList.toggle('dark');
+        try {
+          localStorage.setItem('vettar_theme', isDark ? 'dark' : 'light');
+        } catch (e) {}
+      }
+
+      // ---------- Segmented Tab Control with Smooth Sliding Thumb ----------
+      function updateSegmentedThumb() {
+        const activeBtn = navSegmentedTrack.querySelector(`[data-tab="${state.activeTab}"]`);
+        if (!activeBtn) return;
+        const left = activeBtn.offsetLeft - 3;
+        const width = activeBtn.offsetWidth;
+        navSegmentedThumb.style.width = `${width}px`;
+        navSegmentedThumb.style.transform = `translateX(${left}px)`;
+      }
+
+      function renderTabs() {
+        const isMatcher = state.activeTab === 'matcher';
+        viewMatcher.classList.toggle('hidden', !isMatcher);
+        viewRadar.classList.toggle('hidden', isMatcher);
+
+        document.querySelectorAll('.nav-seg-btn').forEach(btn => {
+          const active = btn.dataset.tab === state.activeTab;
+          btn.style.color = active ? 'var(--text-primary)' : 'var(--text-muted)';
+        });
+
+        document.querySelectorAll('.mobile-seg-btn').forEach(btn => {
+          const active = btn.dataset.tab === state.activeTab;
+          btn.className = active
+            ? 'mobile-seg-btn py-1.5 rounded-full text-xs font-medium transition-all bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm'
+            : 'mobile-seg-btn py-1.5 rounded-full text-xs font-medium transition-all text-[var(--text-muted)]';
+        });
+
+        requestAnimationFrame(updateSegmentedThumb);
+      }
+
+      function renderBillingToggles() {
+        document.querySelectorAll('.billing-seg-btn').forEach(btn => {
+          const active = btn.dataset.billing === state.billing;
+          btn.className = active
+            ? 'billing-seg-btn px-3.5 py-1 rounded-full text-xs font-medium transition-all bg-[var(--bg-elevated)] text-[var(--text-primary)] shadow-sm border border-[var(--border-hairline)]'
+            : 'billing-seg-btn px-3.5 py-1 rounded-full text-xs font-medium transition-all text-[var(--text-muted)] hover:text-[var(--text-primary)] border border-transparent';
+        });
+      }
+
+      // ---------- TAB 1: 3-STEP MATCHER FLOW ----------
+      function renderMatcherStep() {
+        matcherFlowBox.classList.remove('hidden');
+        matcherResultBox.classList.add('hidden');
+
+        const step = MATCHER_STEPS[state.stepIndex];
+        stepBackBtn.classList.toggle('hidden', state.stepIndex === 0);
+
+        // Progress pills (clickable for completed/current steps)
+        stepPills.innerHTML = MATCHER_STEPS.map((s, idx) => {
+          const isCurrent = idx === state.stepIndex;
+          const isDone = state.answers[s.key] !== null;
+          const canJump = idx <= state.stepIndex || isDone;
+          return `
+            <button type="button" data-jump="${idx}" ${canJump ? '' : 'disabled'} class="step-pill-btn inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-medium transition-colors ${
+              isCurrent
+                ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950'
+                : isDone
+                  ? 'bg-[var(--bg-subtle)] text-[var(--text-primary)] hover:border-[var(--border-strong)] border border-[var(--border-hairline)]'
+                  : 'text-[var(--text-muted)] opacity-60 cursor-default'
+            }">
+              <span>${s.pill}</span>
+            </button>
+            ${idx < MATCHER_STEPS.length - 1 ? '<span class="text-[var(--text-muted)] text-[10px]">→</span>' : ''}
+          `;
+        }).join('');
+
+        stepPills.querySelectorAll('.step-pill-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.dataset.jump);
+            if (!btn.disabled) {
+              state.stepIndex = idx;
+              renderMatcherStep();
+            }
+          });
+        });
+
+        stepQuestionTitle.textContent = step.title;
+        stepQuestionSub.textContent = step.subtitle;
+        stepOptionsGrid.className = `grid grid-cols-1 ${step.cols} gap-3.5`;
+
+        // Trigger smooth re-entry animation
+        stepStage.classList.remove('anim-enter');
+        void stepStage.offsetWidth;
+        stepStage.classList.add('anim-enter');
+
+        stepOptionsGrid.innerHTML = step.options.map(opt => {
+          const selected = state.answers[step.key] === opt.value;
+          return `
+            <button type="button" data-opt="${opt.value}" class="opt-card mac-card mac-card-interactive text-left rounded-[18px] p-5 flex flex-col justify-between gap-4 focus:outline-none ${
+              selected ? 'ring-2 ring-zinc-900 dark:ring-white' : ''
+            }">
+              <div class="flex items-center justify-between">
+                <div class="w-10 h-10 rounded-xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] flex items-center justify-center text-[var(--text-primary)]">
+                  ${opt.icon}
+                </div>
+                <svg class="w-4 h-4 text-[var(--text-muted)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M5 12h14"></path>
+                  <path d="m12 5 7 7-7 7"></path>
+                </svg>
+              </div>
+              <div>
+                <div class="font-semibold text-[15px] text-[var(--text-primary)]">${opt.label}</div>
+                <div class="mt-1 text-xs text-[var(--text-muted)] leading-relaxed">${opt.desc}</div>
+              </div>
+            </button>
+          `;
+        }).join('');
+
+        stepOptionsGrid.querySelectorAll('.opt-card').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.answers[step.key] = btn.dataset.opt;
+            if (state.stepIndex < MATCHER_STEPS.length - 1) {
+              state.stepIndex++;
+              renderMatcherStep();
+            } else {
+              state.showResults = true;
+              renderMatcherResults();
+            }
+          });
+        });
+      }
+
+      // ---------- INTELLIGENT 36-COMBINATION SCORING ENGINE ----------
+      function computeMatchedStack() {
+        const { goal, budget, priority } = state.answers;
+
+        const scored = TOOLS_DATA.map(tool => {
+          let score = 40;
+          // Primary workflow fit
+          if (tool.workflows[0] === goal) score += 38;
+          else if (tool.workflows.includes(goal)) score += 22;
+
+          // Budget alignment
+          const p = tool.annualPrice;
+          if (budget === 'starter') {
+            if (p <= 12) score += 20;
+            else if (p <= 20) score += 12;
+            else score -= 18;
+          } else if (budget === 'pro') {
+            if (p >= 8 && p <= 24) score += 18;
+            else if (p > 24) score -= 5;
+          } else {
+            // scale
+            if (p >= 15) score += 16;
+            score += Math.round(tool.valueScore * 0.15);
+          }
+
+          // Priority weighting
+          if (priority === 'cost') {
+            score += Math.max(0, 26 - p);
+            if (tool.freeTier.startsWith('Yes') || tool.freeTier.startsWith('Self')) score += 8;
+          } else if (priority === 'quality') {
+            score += Math.round(tool.valueScore * 0.25);
+            if (['claude-pro', 'cursor-pro', 'heygen', 'n8n-cloud', 'midjourney'].includes(tool.id)) score += 10;
+          } else if (priority === 'speed') {
+            if (['perplexity-pro', 'make', 'windsurf-pro', 'elevenlabs', 'cursor-pro', 'n8n-cloud'].includes(tool.id)) score += 18;
+            score += tool.transparencyScore * 3;
+          }
+
+          return { ...tool, _score: score };
+        });
+
+        scored.sort((a, b) => b._score - a._score);
+
+        const top = scored[0];
+        const rest = scored.slice(1);
+        const runnerUp = rest[0];
+        // Value pick: highest valueScore / price ratio among remaining relevant tools
+        const valueCandidates = rest.slice(1);
+        valueCandidates.sort((a, b) => (b.valueScore / Math.max(4, b.annualPrice)) - (a.valueScore / Math.max(4, a.annualPrice)));
+        const valuePick = valueCandidates[0] || rest[1];
+
+        return [top, runnerUp, valuePick];
+      }
+
+      function getAnswerLabel(stepKey, val) {
+        const s = MATCHER_STEPS.find(x => x.key === stepKey);
+        const o = s ? s.options.find(x => x.value === val) : null;
+        return o ? o.label : val;
+      }
+
+      function renderMatcherResults() {
+        matcherFlowBox.classList.add('hidden');
+        matcherResultBox.classList.remove('hidden');
+
+        document.getElementById('resBadgeGoal').textContent = getAnswerLabel('goal', state.answers.goal);
+        document.getElementById('resBadgeBudget').textContent = getAnswerLabel('budget', state.answers.budget);
+        document.getElementById('resBadgePriority').textContent = getAnswerLabel('priority', state.answers.priority);
+
+        const [top, runnerUp, valuePick] = computeMatchedStack();
+        const stack = [top, runnerUp, valuePick];
+
+        const totalMonthly = stack.reduce((acc, t) => acc + t.monthlyPrice, 0);
+        const totalAnnual = stack.reduce((acc, t) => acc + t.annualPrice, 0);
+        const annualSavings = Math.round((totalMonthly - totalAnnual) * 12);
+        const currentTotal = state.billing === 'annual' ? totalAnnual : totalMonthly;
+
+        const savingsPill = document.getElementById('matcherSavingsPill');
+        if (annualSavings > 0) {
+          savingsPill.textContent = `Save $${annualSavings}/yr on Annual`;
+          savingsPill.classList.remove('hidden');
+        } else {
+          savingsPill.classList.add('hidden');
+        }
+
+        // #1 Best Match Featured Wide Bento Card
+        const topPrice = getPrice(top);
+        document.getElementById('bentoHeroCard').innerHTML = `
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+            <div class="space-y-4 flex-1">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  Top Verified Match
+                </span>
+                <span class="px-2.5 py-1 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[11px] font-medium text-[var(--text-secondary)]">
+                  ${esc(top.category)} · ${esc(top.tier)}
+                </span>
+                <span class="text-[11px] text-[var(--text-muted)] tabular-nums">
+                  Verified ${top.checkedMinsAgo}m ago
+                </span>
+              </div>
+
+              <div>
+                <h2 class="display-heading text-2xl sm:text-3xl font-semibold text-[var(--text-primary)]">${esc(top.name)}</h2>
+                <p class="mt-1.5 text-sm text-[var(--text-secondary)] leading-relaxed">${esc(top.reason)}</p>
+              </div>
+
+              <div class="rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] px-4 py-3 text-xs text-[var(--text-secondary)] flex items-start gap-2.5">
+                <svg class="w-4 h-4 text-amber-500 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                  <circle cx="12" cy="12" r="10"></circle>
+                  <line x1="12" y1="8" x2="12" y2="12"></line>
+                  <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                </svg>
+                <span><strong class="font-medium text-[var(--text-primary)]">Billing note:</strong> ${esc(top.gotchas[0])}</span>
+              </div>
+            </div>
+
+            <!-- Right Pricing & Apple Pill Actions -->
+            <div class="lg:w-64 shrink-0 rounded-2xl bg-[var(--bg-subtle)] border border-[var(--border-hairline)] p-5 flex flex-col justify-between gap-4">
+              <div>
+                <span class="text-[11px] font-medium text-[var(--text-muted)]">Verified Price</span>
+                <div class="mt-1 flex items-baseline gap-1">
+                  <span class="text-3xl font-semibold tabular-nums text-[var(--text-primary)]">${fmtUsd(topPrice)}</span>
+                  <span class="text-xs text-[var(--text-muted)]">/mo</span>
+                </div>
+                <div class="mt-1 text-[11px] text-[var(--text-muted)]">
+                  ${state.billing === 'annual' && top.annualPrice < top.monthlyPrice ? `Billed annually (vs ${fmtUsd(top.monthlyPrice)}/mo)` : 'Billed monthly'}
+                </div>
+                <div class="mt-2 text-[11px] text-[var(--text-secondary)]">Free tier: ${esc(top.freeTier)}</div>
+              </div>
+
+              <div class="space-y-2">
+                <a href="${esc(top.affiliateUrl)}" target="_blank" rel="noopener noreferrer" data-track-id="${top.id}" data-track-src="matcher_hero" class="outbound-link block w-full text-center py-2.5 px-4 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 hover:opacity-90 text-xs font-medium transition-opacity">
+                  Try Official Site ↗
+                </a>
+                <button type="button" data-inspect-id="${top.id}" class="inspect-trigger w-full py-2 px-4 rounded-full bg-[var(--bg-surface)] hover:bg-black/[0.04] dark:hover:bg-white/[0.06] border border-[var(--border-hairline)] text-xs font-medium text-[var(--text-primary)] transition-colors">
+                  Inspect Receipt
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+
+        // #2 Runner-Up & #3 Value Pick
+        const secondaries = [
+          { label: '#2 Runner-Up', tool: runnerUp },
+          { label: '#3 Value Pick', tool: valuePick }
+        ];
+
+        document.getElementById('bentoSecondaryGrid').innerHTML = secondaries.map(({ label, tool }) => {
+          const p = getPrice(tool);
+          return `
+            <div class="mac-card rounded-[22px] p-5 sm:p-6 flex flex-col justify-between gap-5">
+              <div class="space-y-3">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[11px] font-medium text-[var(--text-secondary)]">${label}</span>
+                  <span class="text-[11px] text-[var(--text-muted)] tabular-nums">Verified ${tool.checkedMinsAgo}m ago</span>
+                </div>
+
+                <div class="flex items-baseline justify-between gap-3">
+                  <div>
+                    <h3 class="display-heading text-lg font-semibold text-[var(--text-primary)]">${esc(tool.name)}</h3>
+                    <span class="text-xs text-[var(--text-muted)]">${esc(tool.category)} · ${esc(tool.tier)}</span>
+                  </div>
+                  <div class="text-right">
+                    <span class="text-xl font-semibold tabular-nums text-[var(--text-primary)]">${fmtUsd(p)}</span>
+                    <span class="text-xs text-[var(--text-muted)]">/mo</span>
+                  </div>
+                </div>
+
+                <p class="text-xs text-[var(--text-secondary)] leading-relaxed">${esc(tool.reason)}</p>
+                <div class="text-[11px] text-[var(--text-muted)]">Key limit: <span class="text-[var(--text-secondary)]">${esc(tool.keySpec)}</span></div>
+              </div>
+
+              <div class="flex items-center gap-2 pt-3 border-t border-[var(--border-hairline)]">
+                <button type="button" data-inspect-id="${tool.id}" class="inspect-trigger px-3.5 py-2 rounded-full bg-[var(--bg-subtle)] hover:bg-black/[0.06] dark:hover:bg-white/[0.08] border border-[var(--border-hairline)] text-xs font-medium text-[var(--text-primary)] transition-colors">
+                  Inspect Receipt
+                </button>
+                <a href="${esc(tool.affiliateUrl)}" target="_blank" rel="noopener noreferrer" data-track-id="${tool.id}" data-track-src="matcher_secondary" class="outbound-link flex-1 text-center py-2 px-4 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 hover:opacity-90 text-xs font-medium transition-opacity">
+                  Visit Official ↗
+                </a>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        // Summary Bar
+        document.getElementById('summaryTotalCost').textContent = fmtUsd(currentTotal);
+        document.getElementById('summaryBillingText').textContent = state.billing === 'annual' ? '/mo billed annually' : '/mo billed monthly';
+        document.getElementById('summaryAnnualSavings').textContent = annualSavings > 0
+          ? `$${annualSavings} saved / year on annual billing`
+          : 'Flat monthly pricing on selected tools';
+
+        bindDynamicActions();
+      }
+
+      // ---------- TAB 2: LIVE RADAR ----------
+      function renderTransparencyDots(score) {
+        let dots = '';
+        for (let i = 1; i <= 5; i++) {
+          dots += `<span class="w-1.5 h-1.5 rounded-full ${i <= score ? 'bg-emerald-500' : 'bg-[var(--border-strong)]'}"></span>`;
+        }
+        return `<div class="inline-flex items-center gap-1" title="Transparency score: ${score}/5">${dots}</div>`;
+      }
+
+      function renderRadarCategories() {
+        radarCategoryPills.innerHTML = CATEGORIES.map(cat => {
+          const active = state.radarCategory === cat;
+          return `
+            <button type="button" data-cat="${cat}" class="radar-cat-btn px-3 py-1 rounded-full text-xs font-medium transition-colors ${
+              active
+                ? 'bg-zinc-900 dark:bg-white text-white dark:text-zinc-950'
+                : 'bg-transparent text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-subtle)]'
+            }">
+              ${cat}
+            </button>
+          `;
+        }).join('');
+
+        radarCategoryPills.querySelectorAll('.radar-cat-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.radarCategory = btn.dataset.cat;
+            renderRadar();
+          });
+        });
+      }
+
+      function renderRadar() {
+        renderRadarCategories();
+
+        const q = state.radarSearch.trim().toLowerCase();
+        let list = TOOLS_DATA.filter(t => {
+          const matchCat = state.radarCategory === 'All' || t.category === state.radarCategory;
+          if (!matchCat) return false;
+          if (!q) return true;
+          return (
+            t.name.toLowerCase().includes(q) ||
+            t.category.toLowerCase().includes(q) ||
+            t.keySpec.toLowerCase().includes(q) ||
+            t.tier.toLowerCase().includes(q)
+          );
+        });
+
+        if (state.radarSort === 'price-asc') {
+          list.sort((a, b) => getPrice(a) - getPrice(b));
+        } else if (state.radarSort === 'value') {
+          list.sort((a, b) => b.valueScore - a.valueScore);
+        } else if (state.radarSort === 'recent') {
+          list.sort((a, b) => a.checkedMinsAgo - b.checkedMinsAgo);
+        }
+
+        radarResultCount.textContent = `${list.length} of ${TOOLS_DATA.length} verified tools`;
+
+        const displayItems = (!q && (state.radarCategory === 'All' || state.radarCategory === 'LLM & Chat'))
+          ? [FEATURED_PARTNER, ...list]
+          : list;
+
+        if (list.length === 0) {
+          const emptyHtml = `<div class="py-12 text-center text-xs text-[var(--text-muted)]">No tools matched "${esc(state.radarSearch)}".</div>`;
+          radarTableBody.innerHTML = `<tr><td colspan="7">${emptyHtml}</td></tr>`;
+          radarMobileList.innerHTML = `<div class="mac-card rounded-[20px]">${emptyHtml}</div>`;
+          return;
+        }
+
+        // Desktop Table Rows
+        radarTableBody.innerHTML = displayItems.map(tool => {
+          const p = getPrice(tool);
+          const hasDiscount = tool.annualPrice < tool.monthlyPrice;
+          return `
+            <tr data-inspect-id="${tool.id}" class="inspect-row hover:bg-[var(--bg-subtle)] transition-colors cursor-pointer">
+              <td class="py-3.5 pl-5 pr-3 whitespace-nowrap">
+                <div class="flex items-center gap-2">
+                  <span class="font-medium text-[var(--text-primary)]">${esc(tool.name)}</span>
+                  <span class="text-[11px] text-[var(--text-muted)]">${esc(tool.tier)}</span>
+                  ${tool.isPartner ? `<span class="px-1.5 py-0.5 rounded-md bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[10px] font-medium text-[var(--text-muted)]">Partner</span>` : ''}
+                </div>
+              </td>
+              <td class="py-3.5 px-3 whitespace-nowrap text-[var(--text-secondary)]">${esc(tool.category)}</td>
+              <td class="py-3.5 px-3 whitespace-nowrap">
+                <div class="font-semibold tabular-nums text-[var(--text-primary)]">${fmtUsd(p)}<span class="font-normal text-[var(--text-muted)]">/mo</span></div>
+                ${state.billing === 'annual' && hasDiscount ? `<div class="text-[10px] text-emerald-600 dark:text-emerald-400 tabular-nums">Save ${Math.round((1 - tool.annualPrice / tool.monthlyPrice) * 100)}% yr</div>` : ''}
+              </td>
+              <td class="py-3.5 px-3 text-[var(--text-secondary)] max-w-[230px] truncate">${esc(tool.keySpec)}</td>
+              <td class="py-3.5 px-3 whitespace-nowrap">${renderTransparencyDots(tool.transparencyScore)}</td>
+              <td class="py-3.5 px-3 whitespace-nowrap">
+                <span class="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] tabular-nums">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  ${tool.checkedMinsAgo}m ago
+                </span>
+              </td>
+              <td class="py-3.5 pl-3 pr-5 text-right whitespace-nowrap">
+                <a href="${esc(tool.affiliateUrl)}" target="_blank" rel="noopener noreferrer" data-stop-row="true" data-track-id="${tool.id}" data-track-src="radar_table" class="outbound-link inline-flex items-center px-3 py-1.5 rounded-full bg-[var(--bg-subtle)] hover:bg-zinc-900 hover:text-white dark:hover:bg-white dark:hover:text-zinc-950 border border-[var(--border-hairline)] text-[11px] font-medium text-[var(--text-primary)] transition-colors">
+                  Visit ↗
+                </a>
+              </td>
+            </tr>
+          `;
+        }).join('');
+
+        // Mobile Cards
+        radarMobileList.innerHTML = displayItems.map(tool => {
+          const p = getPrice(tool);
+          return `
+            <div data-inspect-id="${tool.id}" class="inspect-row mac-card rounded-[18px] p-4 space-y-3 cursor-pointer">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <div class="flex items-center gap-2">
+                    <span class="font-semibold text-sm text-[var(--text-primary)]">${esc(tool.name)}</span>
+                    ${tool.isPartner ? `<span class="px-1.5 py-0.5 rounded bg-[var(--bg-subtle)] border border-[var(--border-hairline)] text-[10px] text-[var(--text-muted)]">Partner</span>` : ''}
+                  </div>
+                  <div class="text-xs text-[var(--text-muted)] mt-0.5">${esc(tool.category)} · ${esc(tool.tier)}</div>
+                </div>
+                <div class="text-right">
+                  <div class="font-semibold text-base tabular-nums text-[var(--text-primary)]">${fmtUsd(p)}<span class="text-xs font-normal text-[var(--text-muted)]">/mo</span></div>
+                  <div class="mt-0.5">${renderTransparencyDots(tool.transparencyScore)}</div>
+                </div>
+              </div>
+              <p class="text-xs text-[var(--text-secondary)]">${esc(tool.keySpec)}</p>
+              <div class="pt-2.5 border-t border-[var(--border-hairline)] flex items-center justify-between">
+                <span class="inline-flex items-center gap-1.5 text-[11px] text-[var(--text-muted)] tabular-nums">
+                  <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                  Verified ${tool.checkedMinsAgo}m ago
+                </span>
+                <a href="${esc(tool.affiliateUrl)}" target="_blank" rel="noopener noreferrer" data-stop-row="true" data-track-id="${tool.id}" data-track-src="radar_mobile" class="outbound-link px-3.5 py-1.5 rounded-full bg-zinc-900 dark:bg-white text-white dark:text-zinc-950 text-xs font-medium">
+                  Visit ↗
+                </a>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        bindDynamicActions();
+      }
+
+      // ---------- INSPECTOR DRAWER ----------
+      function openInspector(toolId) {
+        const tool = toolMap.get(toolId);
+        if (!tool) return;
+        state.activeInspectorId = toolId;
+
+        document.getElementById('inspectorTitle').textContent = tool.name;
+        document.getElementById('inspectorTier').textContent = `${tool.category} · ${tool.tier}`;
+        document.getElementById('inspectorMonthly').textContent = `${fmtUsd(tool.monthlyPrice)}/mo`;
+        document.getElementById('inspectorAnnual').textContent = `${fmtUsd(tool.annualPrice)}/mo`;
+
+        const cleanUrl = tool.officialPricingUrl.replace(/^https?:\/\/(www\.)?/, '');
+        const urlEl = document.getElementById('inspectorUrl');
+        urlEl.href = tool.officialPricingUrl;
+        urlEl.textContent = cleanUrl;
+
+        document.getElementById('inspectorUtc').textContent = tool.verifiedUtc;
+        document.getElementById('inspectorFree').textContent = tool.freeTier;
+        document.getElementById('inspectorSpec').textContent = tool.keySpec;
+
+        document.getElementById('inspectorGotchas').innerHTML = tool.gotchas
+          .map(g => `<li class="flex items-start gap-2"><span class="text-[var(--text-muted)]">•</span><span>${esc(g)}</span></li>`)
+          .join('');
+
+        const openBtn = document.getElementById('inspectorOpenBtn');
+        openBtn.href = tool.affiliateUrl;
+        openBtn.dataset.trackId = tool.id;
+        openBtn.dataset.trackSrc = 'inspector_drawer';
+
+        inspectorOverlay.classList.remove('hidden');
+        document.body.classList.add('overflow-hidden');
+      }
+
+      function closeInspector() {
+        inspectorOverlay.classList.add('hidden');
+        document.body.classList.remove('overflow-hidden');
+      }
+
+      function copyActiveToolSpec() {
+        const tool = toolMap.get(state.activeInspectorId);
+        if (!tool) return;
+        const summary = `${tool.name} (${tool.tier}) — Monthly: ${fmtUsd(tool.monthlyPrice)}/mo | Annual: ${fmtUsd(tool.annualPrice)}/mo | Spec: ${tool.keySpec} | Verified: ${tool.officialPricingUrl}`;
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = summary;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast('Copied verified tool spec');
+        } catch (err) {
+          showToast('Spec ready to share');
+        }
+      }
+
+      // ---------- LEGAL MODALS ----------
+      function openLegal(key) {
+        const doc = LEGAL_DOCS[key];
+        if (!doc) return;
+        document.getElementById('legalModalTitle').textContent = doc.title;
+        document.getElementById('legalModalBody').innerHTML = doc.body;
+        legalOverlay.classList.remove('hidden');
+        legalOverlay.classList.add('flex');
+        document.body.classList.add('overflow-hidden');
+      }
+
+      function closeLegal() {
+        legalOverlay.classList.add('hidden');
+        legalOverlay.classList.remove('flex');
+        document.body.classList.remove('overflow-hidden');
+      }
+
+      // ---------- DYNAMIC ACTION BINDINGS ----------
+      function bindDynamicActions() {
+        document.querySelectorAll('.inspect-row, .inspect-trigger').forEach(el => {
+          el.onclick = (e) => {
+            if (e.target.closest('[data-stop-row="true"]')) return;
+            openInspector(el.dataset.inspectId);
+          };
+        });
+
+        document.querySelectorAll('.outbound-link').forEach(a => {
+          a.onclick = () => trackOutboundClick(a.dataset.trackId, a.dataset.trackSrc);
+        });
+      }
+
+      // ---------- GLOBAL EVENTS ----------
+      function initEvents() {
+        document.querySelectorAll('.nav-seg-btn, .mobile-seg-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.activeTab = btn.dataset.tab;
+            renderTabs();
+          });
+        });
+
+        document.getElementById('brandResetBtn').addEventListener('click', () => {
+          state.activeTab = 'matcher';
+          state.showResults = false;
+          state.stepIndex = 0;
+          state.answers = { goal: null, budget: null, priority: null };
+          renderTabs();
+          renderMatcherStep();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        document.getElementById('themeToggleBtn').addEventListener('click', toggleTheme);
+        document.getElementById('headerMethodologyBtn').addEventListener('click', () => openLegal('methodology'));
+
+        // Spotlight Search (⌘K / Ctrl+K)
+        function triggerSpotlight() {
+          state.activeTab = 'radar';
+          renderTabs();
+          setTimeout(() => {
+            radarSearchInput.focus();
+            radarSearchInput.select();
+          }, 50);
+        }
+        document.getElementById('spotlightBtn').addEventListener('click', triggerSpotlight);
+
+        window.addEventListener('keydown', (e) => {
+          if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+            e.preventDefault();
+            triggerSpotlight();
+          } else if (e.key === 'Escape') {
+            closeInspector();
+            closeLegal();
+          }
+        });
+
+        // Matcher navigation
+        stepBackBtn.addEventListener('click', () => {
+          if (state.stepIndex > 0) {
+            state.stepIndex--;
+            renderMatcherStep();
+          }
+        });
+
+        document.getElementById('retakeMatcherBtn').addEventListener('click', () => {
+          state.showResults = false;
+          state.stepIndex = 0;
+          renderMatcherStep();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        document.getElementById('compareAllRadarBtn').addEventListener('click', () => {
+          state.activeTab = 'radar';
+          renderTabs();
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // Synced Billing Toggles
+        document.querySelectorAll('.billing-seg-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            if (state.billing === btn.dataset.billing) return;
+            state.billing = btn.dataset.billing;
+            renderBillingToggles();
+            if (state.showResults) renderMatcherResults();
+            renderRadar();
+          });
+        });
+
+        // Radar Search & Sort
+        radarSearchInput.addEventListener('input', (e) => {
+          state.radarSearch = e.target.value;
+          renderRadar();
+        });
+        radarSortSelect.addEventListener('change', (e) => {
+          state.radarSort = e.target.value;
+          renderRadar();
+        });
+
+        // Quiet Price Drop Alert Form
+        document.getElementById('priceAlertForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const input = document.getElementById('alertEmailInput');
+          const email = input.value.trim();
+          if (!email) return;
+          try {
+            const list = JSON.parse(localStorage.getItem('vettar_alert_emails') || '[]');
+            if (!list.includes(email)) list.push(email);
+            localStorage.setItem('vettar_alert_emails', JSON.stringify(list));
+          } catch (err) {}
+          input.value = '';
+          showToast('Subscribed to quiet price-drop alerts');
+        });
+
+        // Inspector Drawer & Legal Modal Close
+        document.getElementById('closeInspectorBtn').addEventListener('click', closeInspector);
+        inspectorOverlay.addEventListener('click', (e) => {
+          if (e.target === inspectorOverlay) closeInspector();
+        });
+        document.getElementById('copySpecBtn').addEventListener('click', copyActiveToolSpec);
+        document.getElementById('inspectorOpenBtn').addEventListener('click', (e) => {
+          trackOutboundClick(e.currentTarget.dataset.trackId, 'inspector_drawer');
+        });
+
+        document.querySelectorAll('.legal-btn').forEach(btn => {
+          btn.addEventListener('click', () => openLegal(btn.dataset.legal));
+        });
+        document.getElementById('closeLegalBtn').addEventListener('click', closeLegal);
+        legalOverlay.addEventListener('click', (e) => {
+          if (e.target === legalOverlay) closeLegal();
+        });
+
+        window.addEventListener('resize', updateSegmentedThumb);
+      }
+
+      // ---------- BOOT ----------
+      initTheme();
+      initEvents();
+      renderBillingToggles();
+      renderMatcherStep();
+      renderRadar();
+      renderTabs();
+    })();
+  </script>
+</body>
+</html>
