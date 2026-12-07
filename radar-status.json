@@ -1,455 +1,555 @@
 {
   "schemaVersion": "2.2",
   "generator": "Vettar Telemetry Bot (GitHub Actions)",
-  "lastRunUtc": "2026-12-07T14:10:39Z",
+  "lastRunUtc": "2026-12-07T14:50:44Z",
   "summary": {
     "totalTracked": 34,
-    "verifiedOk": 34,
-    "shielded": 0,
-    "driftCount": 0
+    "verifiedOk": 29,
+    "shielded": 5,
+    "driftCount": 20
   },
   "items": {
     "chatgpt": {
       "url": "https://openai.com/chatgpt/pricing/",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 140,
-      "priceHash": "3cb731eb14648aa2",
+      "latencyMs": 840,
+      "priceHash": "ecf3400f5882ea33",
       "detectedPrices": [
         "$20"
       ],
       "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
+      "lastCheckedUtc": "2026-12-07T14:50:37Z",
       "lastDriftUtc": null
     },
     "claude": {
       "url": "https://www.anthropic.com/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 157,
-      "priceHash": "6e496c60faf5cb9a",
+      "latencyMs": 310,
+      "priceHash": "8c888b2bc353c5db",
       "detectedPrices": [
-        "$20"
+        "$0",
+        "$0.01",
+        "$0.05",
+        "$0.08",
+        "$0.10",
+        "$0.12",
+        "$0.20",
+        "$0.25"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:37Z",
+      "lastDriftUtc": "2026-12-07T14:50:37Z"
     },
     "gemini": {
       "url": "https://one.google.com/about/google-ai-plans/",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 174,
-      "priceHash": "6ae90ececae2d85c",
+      "latencyMs": 97,
+      "priceHash": "67677ef9132e3314",
       "detectedPrices": [
-        "$19.99"
+        "$0",
+        "$6.67",
+        "$8.99",
+        "$10",
+        "$15.99",
+        "$19.99",
+        "$20",
+        "$26.99"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:37Z",
+      "lastDriftUtc": "2026-12-07T14:50:37Z"
     },
     "perplexity": {
       "url": "https://www.perplexity.ai/pro",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 191,
-      "priceHash": "f5617ed12840663e",
+      "latencyMs": 131,
+      "priceHash": "21f0a2abeb66d671",
       "detectedPrices": [
         "$20"
       ],
       "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
+      "lastCheckedUtc": "2026-12-07T14:50:37Z",
       "lastDriftUtc": null
     },
     "grok": {
       "url": "https://x.ai/grok",
-      "httpStatus": 200,
-      "checkState": "verified",
-      "latencyMs": 208,
+      "httpStatus": 403,
+      "checkState": "shielded",
+      "latencyMs": 70,
       "priceHash": "ffd5755744c8e2fd",
       "detectedPrices": [
         "$30"
       ],
       "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
+      "lastCheckedUtc": "2026-12-07T14:50:37Z",
       "lastDriftUtc": null
     },
     "deepseek": {
       "url": "https://api-docs.deepseek.com/quick_start/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 225,
-      "priceHash": "0c76eafc59ce8830",
+      "latencyMs": 6591,
+      "priceHash": "dd0ffedd90a31925",
       "detectedPrices": [
-        "Free"
+        "$0.00",
+        "$0.02",
+        "$0.04",
+        "$0.05",
+        "$0.11",
+        "$0.15",
+        "$0.22",
+        "$0.3"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:37Z",
+      "lastDriftUtc": "2026-12-07T14:50:37Z"
     },
     "notebooklm": {
       "url": "https://notebooklm.google/",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 242,
-      "priceHash": "ee0153f23ba5c7f2",
+      "latencyMs": 443,
+      "priceHash": "6df51c632c60d4c6",
       "detectedPrices": [
         "Free"
       ],
       "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
+      "lastCheckedUtc": "2026-12-07T14:50:37Z",
       "lastDriftUtc": null
     },
     "cursor": {
       "url": "https://www.cursor.com/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 259,
-      "priceHash": "5cc8d5ab50c7d79f",
+      "latencyMs": 427,
+      "priceHash": "2f3dbc9b03e4afca",
       "detectedPrices": [
-        "$20"
+        "$0",
+        "$8",
+        "$30",
+        "$100",
+        "$200"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:37Z",
+      "lastDriftUtc": "2026-12-07T14:50:37Z"
     },
     "copilot": {
       "url": "https://github.com/features/copilot/plans",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 276,
-      "priceHash": "1860898ca0a439c6",
+      "latencyMs": 476,
+      "priceHash": "4d2e66241154ec75",
       "detectedPrices": [
-        "$10"
+        "$0",
+        "$0.01",
+        "$5",
+        "$10",
+        "$15",
+        "$31",
+        "$39",
+        "$70"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:37Z",
+      "lastDriftUtc": "2026-12-07T14:50:37Z"
     },
     "windsurf": {
       "url": "https://windsurf.com/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 293,
-      "priceHash": "fb3b6dba15ec01c6",
+      "latencyMs": 242,
+      "priceHash": "01d6691d0e93f1e8",
       "detectedPrices": [
-        "$15"
+        "$0",
+        "$20",
+        "$80",
+        "$200"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
+      "lastDriftUtc": "2026-12-07T14:50:38Z"
     },
     "bolt": {
       "url": "https://bolt.new/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 310,
-      "priceHash": "d1470ce9a70a6883",
+      "latencyMs": 388,
+      "priceHash": "e72e9ac68e780867",
       "detectedPrices": [
-        "$20"
+        "$0",
+        "$25",
+        "$30",
+        "$100"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
+      "lastDriftUtc": "2026-12-07T14:50:38Z"
     },
     "lovable": {
       "url": "https://lovable.dev/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 327,
-      "priceHash": "1222edefcb2f1abe",
+      "latencyMs": 127,
+      "priceHash": "5ec75deca3af82a8",
       "detectedPrices": [
-        "$25"
+        "$0",
+        "$25",
+        "$50"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
+      "lastDriftUtc": "2026-12-07T14:50:38Z"
     },
     "v0": {
       "url": "https://v0.dev/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 344,
-      "priceHash": "e1c720cafb3b5f19",
+      "latencyMs": 264,
+      "priceHash": "a97c4d2edaa741d6",
       "detectedPrices": [
-        "$20"
+        "$0",
+        "$0.01",
+        "$0.02",
+        "$0.10",
+        "$0.12",
+        "$0.20",
+        "$0.25",
+        "$0.40"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
+      "lastDriftUtc": "2026-12-07T14:50:38Z"
     },
     "replit": {
       "url": "https://replit.com/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 151,
-      "priceHash": "16dafdec22af6b14",
+      "latencyMs": 98,
+      "priceHash": "5357bfb5dd030a32",
       "detectedPrices": [
-        "$25"
+        "$2",
+        "$10",
+        "$18",
+        "$20",
+        "$90",
+        "$100",
+        "$215",
+        "$425"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
+      "lastDriftUtc": "2026-12-07T14:50:38Z"
     },
     "midjourney": {
       "url": "https://docs.midjourney.com/docs/plans",
-      "httpStatus": 200,
-      "checkState": "verified",
-      "latencyMs": 168,
+      "httpStatus": 403,
+      "checkState": "shielded",
+      "latencyMs": 244,
       "priceHash": "a2fd06610acec494",
       "detectedPrices": [
         "$10"
       ],
       "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
       "lastDriftUtc": null
     },
     "ideogram": {
       "url": "https://ideogram.ai/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 185,
-      "priceHash": "461ced196c7fea83",
+      "latencyMs": 303,
+      "priceHash": "1f67972ce8b9d3da",
       "detectedPrices": [
-        "$8"
+        "$20"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
+      "lastDriftUtc": "2026-12-07T14:50:38Z"
     },
     "flux": {
       "url": "https://docs.bfl.ml/",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 202,
-      "priceHash": "66b315b54a968192",
+      "latencyMs": 461,
+      "priceHash": "8dd551d2fb3c480e",
       "detectedPrices": [
         "Free"
       ],
       "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
       "lastDriftUtc": null
     },
     "firefly": {
       "url": "https://www.adobe.com/products/firefly/plans.html",
-      "httpStatus": 200,
-      "checkState": "verified",
-      "latencyMs": 219,
+      "httpStatus": 403,
+      "checkState": "shielded",
+      "latencyMs": 46,
       "priceHash": "9957162e950666d6",
       "detectedPrices": [
         "$9.99"
       ],
       "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
       "lastDriftUtc": null
     },
     "kittl": {
       "url": "https://www.kittl.com/pricing",
-      "httpStatus": 200,
-      "checkState": "verified",
-      "latencyMs": 236,
+      "httpStatus": 403,
+      "checkState": "shielded",
+      "latencyMs": 84,
       "priceHash": "cdb2b14a774866cf",
       "detectedPrices": [
         "$15"
       ],
       "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
       "lastDriftUtc": null
     },
     "sora": {
       "url": "https://openai.com/sora/",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 253,
-      "priceHash": "d4e84ec85a441132",
+      "latencyMs": 196,
+      "priceHash": "29fa769d4d4c7599",
       "detectedPrices": [
         "$20"
       ],
       "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
       "lastDriftUtc": null
     },
     "runway": {
       "url": "https://runwayml.com/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 270,
-      "priceHash": "ffb7c0aadccf26b9",
+      "latencyMs": 523,
+      "priceHash": "4632aeb232ad55c8",
       "detectedPrices": [
-        "$15"
+        "$0",
+        "$12",
+        "$15",
+        "$28",
+        "$35",
+        "$36",
+        "$76",
+        "$84"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
+      "lastDriftUtc": "2026-12-07T14:50:38Z"
     },
     "kling": {
       "url": "https://klingai.com/",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 287,
-      "priceHash": "160dbf532158364d",
+      "latencyMs": 1002,
+      "priceHash": "1d7def33af85f15c",
       "detectedPrices": [
         "$10"
       ],
       "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
       "lastDriftUtc": null
     },
     "heygen": {
       "url": "https://www.heygen.com/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 304,
-      "priceHash": "96c32390084ca7ad",
+      "latencyMs": 69,
+      "priceHash": "dd35bfa39061f09a",
       "detectedPrices": [
-        "$29"
+        "$0",
+        "$4",
+        "$20",
+        "$24",
+        "$29",
+        "$49",
+        "$149"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
+      "lastDriftUtc": "2026-12-07T14:50:38Z"
     },
     "veo": {
       "url": "https://deepmind.google/technologies/veo/",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 321,
-      "priceHash": "6fb1cfff695beb52",
+      "latencyMs": 453,
+      "priceHash": "b458defe2ce4ef3c",
       "detectedPrices": [
         "$19.99"
       ],
       "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
       "lastDriftUtc": null
     },
     "elevenlabs": {
       "url": "https://elevenlabs.io/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 338,
-      "priceHash": "12f3bd6ab99bfddd",
+      "latencyMs": 165,
+      "priceHash": "1c66f4e4506a7aa9",
       "detectedPrices": [
+        "$0",
+        "$0.17",
+        "$0.18",
+        "$0.20",
+        "$0.36",
+        "$1",
+        "$2",
         "$5"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:38Z",
+      "lastDriftUtc": "2026-12-07T14:50:38Z"
     },
     "suno": {
       "url": "https://suno.com/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 145,
-      "priceHash": "ee83949aa136b5c0",
+      "latencyMs": 336,
+      "priceHash": "5b20299c9f4d306a",
       "detectedPrices": [
-        "$10"
+        "$0",
+        "$1",
+        "$8",
+        "$10",
+        "$24",
+        "$30",
+        "$96",
+        "$100"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:39Z",
+      "lastDriftUtc": "2026-12-07T14:50:39Z"
     },
     "udio": {
       "url": "https://www.udio.com/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 162,
-      "priceHash": "661733f3cc1174f4",
+      "latencyMs": 274,
+      "priceHash": "3d8e4f5a5208408c",
       "detectedPrices": [
         "$10"
       ],
       "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
+      "lastCheckedUtc": "2026-12-07T14:50:39Z",
       "lastDriftUtc": null
     },
     "descript": {
       "url": "https://www.descript.com/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 179,
-      "priceHash": "a1332976dee89fd0",
+      "latencyMs": 1870,
+      "priceHash": "2451d6c669cb3af5",
       "detectedPrices": [
-        "$19"
+        "$0",
+        "$16",
+        "$24",
+        "$35",
+        "$50",
+        "$65"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:39Z",
+      "lastDriftUtc": "2026-12-07T14:50:39Z"
     },
     "notion-ai": {
       "url": "https://www.notion.com/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 196,
-      "priceHash": "0b151a21798a3720",
+      "latencyMs": 122,
+      "priceHash": "b91dcdf4ce44b286",
       "detectedPrices": [
+        "$0",
+        "$8",
+        "$10",
         "$20"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:39Z",
+      "lastDriftUtc": "2026-12-07T14:50:39Z"
     },
     "n8n": {
       "url": "https://n8n.io/pricing/",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 213,
-      "priceHash": "0803e7276cfe277f",
+      "latencyMs": 110,
+      "priceHash": "e9d1280d321ef2bc",
       "detectedPrices": [
         "$24"
       ],
       "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
+      "lastCheckedUtc": "2026-12-07T14:50:39Z",
       "lastDriftUtc": null
     },
     "make": {
       "url": "https://www.make.com/en/pricing",
-      "httpStatus": 200,
-      "checkState": "verified",
-      "latencyMs": 230,
+      "httpStatus": 403,
+      "checkState": "shielded",
+      "latencyMs": 72,
       "priceHash": "b5f7a6ef890c818e",
       "detectedPrices": [
         "$10.59"
       ],
       "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
+      "lastCheckedUtc": "2026-12-07T14:50:39Z",
       "lastDriftUtc": null
     },
     "zapier": {
       "url": "https://zapier.com/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 247,
-      "priceHash": "6d7b7f456442bfc7",
+      "latencyMs": 219,
+      "priceHash": "0ad2e04304f295ea",
       "detectedPrices": [
-        "$29.99"
+        "$0",
+        "$19.99",
+        "$69"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:39Z",
+      "lastDriftUtc": "2026-12-07T14:50:39Z"
     },
     "writesonic": {
       "url": "https://writesonic.com/pricing",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 264,
-      "priceHash": "1544530d35a1b394",
+      "latencyMs": 167,
+      "priceHash": "bce3ef320b5b4490",
       "detectedPrices": [
-        "$49"
+        "$50",
+        "$79",
+        "$100",
+        "$199",
+        "$240",
+        "$350",
+        "$399",
+        "$600"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:39Z",
+      "lastDriftUtc": "2026-12-07T14:50:39Z"
     },
     "grammarly": {
       "url": "https://www.grammarly.com/plans",
       "httpStatus": 200,
       "checkState": "verified",
-      "latencyMs": 281,
-      "priceHash": "ea2abf427bfadcbc",
+      "latencyMs": 294,
+      "priceHash": "87052b362dd61c67",
       "detectedPrices": [
-        "$30"
+        "$0",
+        "$0.00",
+        "$12"
       ],
-      "driftDetected": false,
-      "lastCheckedUtc": "2026-12-07T14:10:39Z",
-      "lastDriftUtc": null
+      "driftDetected": true,
+      "lastCheckedUtc": "2026-12-07T14:50:39Z",
+      "lastDriftUtc": "2026-12-07T14:50:39Z"
     }
   }
 }
