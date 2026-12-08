@@ -216,12 +216,11 @@ jobs:
           fi
           chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
-          cp app/build/outputs/apk/debug/app-debug.apk ../Vettar.apk
-          ls -lh ../Vettar.apk
+          find app/build/outputs/apk -name "*.apk" -exec ls -lh {} +
 
       - name: Upload Vettar.apk Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Vettar-APK
-          path: _vettar_apk/Vettar.apk
+          path: _vettar_apk/app/build/outputs/apk/debug/*.apk
           retention-days: 30
