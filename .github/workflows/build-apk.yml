@@ -84,8 +84,8 @@ jobs:
                   applicationId "dev.vettar.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 2
-                  versionName "1.1"
+                  versionCode 3
+                  versionName "1.2"
               }
               buildTypes {
                   release {
@@ -115,6 +115,7 @@ jobs:
               <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
               <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
               <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+              <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
               <application
                   android:allowBackup="true"
                   android:label="Vettar"
@@ -126,12 +127,21 @@ jobs:
                       android:name=".MainActivity"
                       android:exported="true"
                       android:launchMode="singleTop"
-                      android:configChanges="orientation|screenSize|keyboardHidden">
+                      android:configChanges="orientation|screenSize|keyboardHidden|locale|layoutDirection">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
                           <category android:name="android.intent.category.LAUNCHER" />
                       </intent-filter>
                   </activity>
+                  <receiver
+                      android:name=".BootReceiver"
+                      android:enabled="true"
+                      android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.BOOT_COMPLETED" />
+                          <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                      </intent-filter>
+                  </receiver>
               </application>
           </manifest>
           EOF
@@ -170,18 +180,66 @@ jobs:
           </vector>
           EOF
 
+          cat << 'EOF' > _vettar_apk/app/src/main/java/dev/vettar/app/BootReceiver.java
+          package dev.vettar.app;
+
+          import android.content.BroadcastReceiver;
+          import android.content.Context;
+          import android.content.Intent;
+
+          public class BootReceiver extends BroadcastReceiver {
+              @Override
+              public void onReceive(Context context, Intent intent) {
+                  if (intent == null || intent.getAction() == null) return;
+                  String action = intent.getAction();
+                  if (Intent.ACTION_BOOT_COMPLETED.equals(action)
+                      || Intent.ACTION_MY_PACKAGE_REPLACED.equals(action)) {
+                      PriceMonitorWorker.scheduleOrCancel(context, false);
+                  }
+              }
+          }
+          EOF
+
           cat << 'EOF' > _vettar_apk/app/src/main/java/dev/vettar/app/AlertPrefs.java
           package dev.vettar.app;
 
           import android.content.Context;
           import android.content.SharedPreferences;
+          import android.os.Build;
+          import android.os.PowerManager;
+          import org.json.JSONArray;
           import org.json.JSONObject;
+          import java.util.Locale;
 
           public class AlertPrefs {
               private static final String PREF_NAME = "vettar_alerts_v1";
 
               private static SharedPreferences prefs(Context ctx) {
                   return ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+              }
+
+              public static String getSystemLang() {
+                  String code = Locale.getDefault().getLanguage();
+                  if (code == null) return "en";
+                  code = code.toLowerCase(Locale.US);
+                  if (code.startsWith("ko")) return "ko";
+                  if (code.startsWith("ja")) return "ja";
+                  if (code.startsWith("zh")) return "zh";
+                  if (code.startsWith("es")) return "es";
+                  if (code.startsWith("de")) return "de";
+                  return "en";
+              }
+
+              public static String defaultCurrencyForLang(String lang) {
+                  if ("ko".equals(lang)) return "KRW";
+                  if ("ja".equals(lang)) return "JPY";
+                  if ("zh".equals(lang)) return "CNY";
+                  if ("es".equals(lang) || "de".equals(lang)) return "EUR";
+                  return "KRW";
+              }
+
+              public static boolean isAutoLang(Context ctx) {
+                  return prefs(ctx).getBoolean("auto_lang", true);
               }
 
               public static boolean isSubEnabled(Context ctx) {
@@ -197,7 +255,11 @@ jobs:
               }
 
               public static String getCurrency(Context ctx) {
-                  return prefs(ctx).getString("currency", "KRW");
+                  String saved = prefs(ctx).getString("currency", "");
+                  if (saved == null || saved.isEmpty()) {
+                      return defaultCurrencyForLang(getLang(ctx));
+                  }
+                  return saved;
               }
 
               public static float getFxThresholdPct(Context ctx) {
@@ -209,7 +271,11 @@ jobs:
               }
 
               public static String getLang(Context ctx) {
-                  return prefs(ctx).getString("lang", "ko");
+                  if (isAutoLang(ctx)) {
+                      return getSystemLang();
+                  }
+                  String saved = prefs(ctx).getString("lang", "");
+                  return (saved == null || saved.isEmpty()) ? getSystemLang() : saved;
               }
 
               public static long getLastCheckTs(Context ctx) {
@@ -228,7 +294,17 @@ jobs:
                   prefs(ctx).edit().putBoolean("asked_notif_perm", asked).apply();
               }
 
-              public static void saveSettings(
+              public static boolean isIgnoringBatteryOptimizations(Context ctx) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      PowerManager pm = (PowerManager) ctx.getSystemService(Context.POWER_SERVICE);
+                      if (pm != null) {
+                          return pm.isIgnoringBatteryOptimizations(ctx.getPackageName());
+                      }
+                  }
+                  return true;
+              }
+
+              public static boolean saveSettings(
                   Context ctx,
                   boolean sub,
                   boolean api,
@@ -236,10 +312,17 @@ jobs:
                   String currency,
                   float thresholdPct,
                   int intervalMin,
-                  String lang
+                  String lang,
+                  boolean autoLang
               ) {
-                  String safeCurr = (currency == null || currency.isEmpty()) ? "KRW" : currency;
-                  String safeLang = (lang == null || lang.isEmpty()) ? "ko" : lang;
+                  int oldInterval = getIntervalMin(ctx);
+                  boolean oldAny = isSubEnabled(ctx) || isApiEnabled(ctx) || isFxEnabled(ctx);
+                  boolean newAny = sub || api || fx;
+
+                  String safeLang = (lang == null || lang.isEmpty()) ? getSystemLang() : lang;
+                  String safeCurr = (currency == null || currency.isEmpty())
+                      ? defaultCurrencyForLang(safeLang)
+                      : currency;
                   float safeThresh = thresholdPct < 0.1f ? 0.5f : thresholdPct;
                   int safeInterval = Math.max(15, intervalMin);
 
@@ -251,7 +334,10 @@ jobs:
                       .putFloat("fx_threshold_pct", safeThresh)
                       .putInt("interval_min", safeInterval)
                       .putString("lang", safeLang)
+                      .putBoolean("auto_lang", autoLang)
                       .apply();
+
+                  return (oldInterval != safeInterval) || (oldAny != newAny);
               }
 
               public static String getString(Context ctx, String key, String def) {
@@ -270,6 +356,61 @@ jobs:
                   prefs(ctx).edit().putFloat(key, val).apply();
               }
 
+              public static String getDeltasJson(Context ctx) {
+                  return prefs(ctx).getString(
+                      "price_deltas_v1",
+                      "{\"fx\":null,\"api\":{},\"sub\":{},\"history\":[]}"
+                  );
+              }
+
+              public static void clearDeltas(Context ctx) {
+                  prefs(ctx).edit().putString(
+                      "price_deltas_v1",
+                      "{\"fx\":null,\"api\":{},\"sub\":{},\"history\":[]}"
+                  ).apply();
+              }
+
+              public static synchronized void recordDelta(
+                  Context ctx,
+                  String type,
+                  String key,
+                  JSONObject entry,
+                  JSONObject historyItem
+              ) {
+                  try {
+                      JSONObject root = new JSONObject(getDeltasJson(ctx));
+                      if ("fx".equals(type)) {
+                          root.put("fx", entry);
+                      } else if ("api".equals(type)) {
+                          JSONObject map = root.optJSONObject("api");
+                          if (map == null) map = new JSONObject();
+                          map.put(key, entry);
+                          root.put("api", map);
+                      } else if ("sub".equals(type)) {
+                          JSONObject map = root.optJSONObject("sub");
+                          if (map == null) map = new JSONObject();
+                          map.put(key, entry);
+                          root.put("sub", map);
+                      }
+
+                      if (historyItem != null) {
+                          JSONArray oldArr = root.optJSONArray("history");
+                          JSONArray nextArr = new JSONArray();
+                          nextArr.put(historyItem);
+                          if (oldArr != null) {
+                              int limit = Math.min(oldArr.length(), 24);
+                              for (int i = 0; i < limit; i++) {
+                                  nextArr.put(oldArr.get(i));
+                              }
+                          }
+                          root.put("history", nextArr);
+                      }
+
+                      prefs(ctx).edit().putString("price_deltas_v1", root.toString()).apply();
+                  } catch (Exception ignored) {
+                  }
+              }
+
               public static String toJsonString(Context ctx, boolean hasPermission) {
                   try {
                       JSONObject obj = new JSONObject();
@@ -281,11 +422,14 @@ jobs:
                       obj.put("thresholdPct", (double) getFxThresholdPct(ctx));
                       obj.put("intervalMin", getIntervalMin(ctx));
                       obj.put("lang", getLang(ctx));
+                      obj.put("autoLang", isAutoLang(ctx));
+                      obj.put("systemLang", getSystemLang());
                       obj.put("lastCheckTs", getLastCheckTs(ctx));
                       obj.put("hasPermission", hasPermission);
+                      obj.put("ignoringBatteryOpt", isIgnoringBatteryOptimizations(ctx));
                       return obj.toString();
                   } catch (Exception e) {
-                      return "{\"nativeApp\":true,\"sub\":true,\"api\":true,\"fx\":true}";
+                      return "{\"nativeApp\":true,\"sub\":true,\"api\":true,\"fx\":true,\"autoLang\":true}";
                   }
               }
           }
@@ -314,12 +458,17 @@ jobs:
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                       NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
                       if (nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
+                          String lang = AlertPrefs.getLang(ctx);
+                          String name = "ko".equals(lang) ? "Vettar 시세 변동 알림"
+                              : ("ja".equals(lang) ? "Vettar 価格変動通知"
+                              : ("zh".equals(lang) ? "Vettar 价格变动提醒"
+                              : "Vettar Price Alerts"));
                           NotificationChannel ch = new NotificationChannel(
                               CHANNEL_ID,
-                              "Vettar 시세 변동 알림",
+                              name,
                               NotificationManager.IMPORTANCE_HIGH
                           );
-                          ch.setDescription("AI 구독 요금, API 토큰 시세, 실시간 환율 변동 알림");
+                          ch.setDescription("AI subscriptions, API token rates, and live FX rate alerts");
                           ch.enableLights(true);
                           ch.setLightColor(Color.parseColor("#F59E0B"));
                           ch.enableVibration(true);
@@ -379,6 +528,7 @@ jobs:
           import androidx.work.Constraints;
           import androidx.work.Data;
           import androidx.work.ExistingPeriodicWorkPolicy;
+          import androidx.work.ExistingWorkPolicy;
           import androidx.work.NetworkType;
           import androidx.work.OneTimeWorkRequest;
           import androidx.work.PeriodicWorkRequest;
@@ -400,6 +550,7 @@ jobs:
 
           public class PriceMonitorWorker extends Worker {
               private static final String UNIQUE_WORK = "vettar_price_monitor";
+              private static final String UNIQUE_SEED = "vettar_baseline_seed";
               private static final String RADAR_URL = "https://vettar.vettar-hq.workers.dev/radar-status.json";
               private static final String OPENROUTER_URL = "https://openrouter.ai/api/v1/models";
               private static final String FX_URL = "https://open.er-api.com/v6/latest/USD";
@@ -412,7 +563,7 @@ jobs:
                   super(context, params);
               }
 
-              public static void scheduleOrCancel(Context ctx) {
+              public static void scheduleOrCancel(Context ctx, boolean forceReplace) {
                   WorkManager wm = WorkManager.getInstance(ctx);
                   boolean anyEnabled = AlertPrefs.isSubEnabled(ctx)
                       || AlertPrefs.isApiEnabled(ctx)
@@ -434,7 +585,30 @@ jobs:
                       TimeUnit.MINUTES
                   ).setConstraints(constraints).build();
 
-                  wm.enqueueUniquePeriodicWork(UNIQUE_WORK, ExistingPeriodicWorkPolicy.UPDATE, req);
+                  ExistingPeriodicWorkPolicy policy = forceReplace
+                      ? ExistingPeriodicWorkPolicy.UPDATE
+                      : ExistingPeriodicWorkPolicy.KEEP;
+
+                  wm.enqueueUniquePeriodicWork(UNIQUE_WORK, policy, req);
+              }
+
+              public static void seedBaselineIfNeeded(Context ctx) {
+                  boolean needSeed = AlertPrefs.getFloat(ctx, "snap_fx_rate", -1f) <= 0f
+                      || AlertPrefs.getString(ctx, "snap_api_prices", "").isEmpty()
+                      || AlertPrefs.getString(ctx, "snap_sub_hashes", "").isEmpty();
+                  if (!needSeed) return;
+
+                  Constraints constraints = new Constraints.Builder()
+                      .setRequiredNetworkType(NetworkType.CONNECTED)
+                      .build();
+                  Data input = new Data.Builder().putBoolean("seed_only", true).build();
+                  OneTimeWorkRequest req = new OneTimeWorkRequest.Builder(PriceMonitorWorker.class)
+                      .setConstraints(constraints)
+                      .setInputData(input)
+                      .build();
+                  WorkManager.getInstance(ctx).enqueueUniqueWork(
+                      UNIQUE_SEED, ExistingWorkPolicy.KEEP, req
+                  );
               }
 
               public static void runNow(Context ctx) {
@@ -450,33 +624,36 @@ jobs:
               public Result doWork() {
                   Context ctx = getApplicationContext();
                   boolean manual = getInputData().getBoolean("manual", false);
-                  boolean isKo = "ko".equals(AlertPrefs.getLang(ctx));
+                  boolean seedOnly = getInputData().getBoolean("seed_only", false);
+                  String lang = AlertPrefs.getLang(ctx);
                   int fired = 0;
 
-                  if (AlertPrefs.isSubEnabled(ctx)) {
-                      if (checkSubPricing(ctx, isKo)) fired++;
+                  if (AlertPrefs.isSubEnabled(ctx) || seedOnly) {
+                      if (checkSubPricing(ctx, lang, seedOnly)) fired++;
                   }
-                  if (AlertPrefs.isApiEnabled(ctx)) {
-                      if (checkApiPricing(ctx, isKo)) fired++;
+                  if (AlertPrefs.isApiEnabled(ctx) || seedOnly) {
+                      if (checkApiPricing(ctx, lang, seedOnly)) fired++;
                   }
-                  if (AlertPrefs.isFxEnabled(ctx)) {
-                      if (checkFxRates(ctx, isKo)) fired++;
+                  if (AlertPrefs.isFxEnabled(ctx) || seedOnly) {
+                      if (checkFxRates(ctx, lang, seedOnly)) fired++;
                   }
 
                   AlertPrefs.setLastCheckTs(ctx, System.currentTimeMillis());
 
-                  if (manual && fired == 0) {
-                      String title = isKo ? "Vettar 시세 체크 완료" : "Vettar Price Check Complete";
-                      String body = isKo
-                          ? "활성화된 항목에서 새로 감지된 가격 변동이 없습니다."
-                          : "No new price changes detected across enabled alerts.";
-                      NotificationHelper.show(ctx, 2000, title, body, "matcher");
+                  if (manual && !seedOnly && fired == 0) {
+                      NotificationHelper.show(
+                          ctx,
+                          2000,
+                          t(lang, "check_done_title"),
+                          t(lang, "check_done_body"),
+                          "matcher"
+                      );
                   }
 
                   return Result.success();
               }
 
-              private boolean checkSubPricing(Context ctx, boolean isKo) {
+              private boolean checkSubPricing(Context ctx, String lang, boolean seedOnly) {
                   try {
                       String raw = httpGet(RADAR_URL + "?t=" + System.currentTimeMillis());
                       if (raw == null) return false;
@@ -487,7 +664,8 @@ jobs:
                       String prevRaw = AlertPrefs.getString(ctx, "snap_sub_hashes", "");
                       JSONObject prev = prevRaw.isEmpty() ? null : new JSONObject(prevRaw);
                       JSONObject current = new JSONObject();
-                      List<String> changed = new ArrayList<>();
+                      List<String> lines = new ArrayList<>();
+                      long now = System.currentTimeMillis();
 
                       Iterator<String> keys = items.keys();
                       while (keys.hasNext()) {
@@ -496,27 +674,89 @@ jobs:
                           if (item == null) continue;
                           String hash = item.optString("priceHash", "");
                           boolean drift = item.optBoolean("driftDetected", false);
-                          String sig = hash + "|" + drift;
-                          current.put(id, sig);
+                          double numPrice = extractSubPrice(item);
 
-                          if (prev != null && prev.has(id)) {
-                              String oldSig = prev.optString(id, "");
-                              boolean wasDrift = oldSig.endsWith("|true");
-                              if ((drift && !wasDrift) || (!hash.isEmpty() && !oldSig.startsWith(hash + "|"))) {
-                                  changed.add(id);
+                          JSONObject curRec = new JSONObject();
+                          curRec.put("hash", hash);
+                          curRec.put("drift", drift);
+                          curRec.put("price", numPrice);
+                          current.put(id, curRec);
+
+                          if (prev != null && prev.has(id) && !seedOnly) {
+                              String oldHash = "";
+                              boolean wasDrift = false;
+                              double oldPrice = -1.0;
+
+                              Object prevVal = prev.opt(id);
+                              if (prevVal instanceof JSONObject) {
+                                  JSONObject oldObj = (JSONObject) prevVal;
+                                  oldHash = oldObj.optString("hash", "");
+                                  wasDrift = oldObj.optBoolean("drift", false);
+                                  oldPrice = oldObj.optDouble("price", -1.0);
+                              } else if (prevVal instanceof String) {
+                                  String s = (String) prevVal;
+                                  int bar = s.indexOf('|');
+                                  oldHash = bar >= 0 ? s.substring(0, bar) : s;
+                                  wasDrift = s.endsWith("|true");
+                              }
+
+                              boolean priceChanged = (oldPrice > 0 && numPrice > 0 && Math.abs(numPrice - oldPrice) >= 0.01);
+                              boolean hashChanged = (!hash.isEmpty() && !oldHash.isEmpty() && !hash.equals(oldHash));
+                              boolean newlyDrifted = (drift && !wasDrift);
+
+                              if (priceChanged || hashChanged || newlyDrifted) {
+                                  JSONObject deltaEntry = new JSONObject();
+                                  deltaEntry.put("ts", now);
+                                  deltaEntry.put("drift", true);
+
+                                  String lineText;
+                                  if (priceChanged) {
+                                      double diff = numPrice - oldPrice;
+                                      double pct = (diff / oldPrice) * 100.0;
+                                      String arrow = diff >= 0 ? "▲" : "▼";
+                                      String sign = diff >= 0 ? "+" : "-";
+                                      deltaEntry.put("prev", oldPrice);
+                                      deltaEntry.put("next", numPrice);
+                                      deltaEntry.put("diff", diff);
+                                      deltaEntry.put("pct", pct);
+                                      lineText = String.format(
+                                          Locale.US,
+                                          "%s %s %s$%.2f (%s%.1f%%)",
+                                          id, arrow, sign, Math.abs(diff), diff >= 0 ? "+" : "", pct
+                                      );
+                                  } else {
+                                      deltaEntry.put("diff", 0.0);
+                                      deltaEntry.put("pct", 0.0);
+                                      lineText = id + " (" + t(lang, "sub_drift_tag") + ")";
+                                  }
+
+                                  JSONObject hist = new JSONObject();
+                                  hist.put("type", "sub");
+                                  hist.put("key", id);
+                                  hist.put("label", id);
+                                  hist.put("diff", deltaEntry.optDouble("diff", 0.0));
+                                  hist.put("pct", deltaEntry.optDouble("pct", 0.0));
+                                  hist.put("unit", "USD");
+                                  hist.put("text", lineText);
+                                  hist.put("ts", now);
+                                  AlertPrefs.recordDelta(ctx, "sub", id, deltaEntry, hist);
+                                  lines.add(lineText);
                               }
                           }
                       }
 
                       AlertPrefs.putString(ctx, "snap_sub_hashes", current.toString());
 
-                      if (!changed.isEmpty()) {
-                          String sample = joinSample(changed, 3);
-                          String title = isKo ? "AI 구독 요금 변동 감지" : "AI Subscription Price Change";
-                          String body = isKo
-                              ? sample + (changed.size() > 3 ? " 외 " + (changed.size() - 3) + "개" : "") + " 요금 페이지 변동이 감지되었습니다."
-                              : "Pricing update detected for " + sample + (changed.size() > 3 ? " +" + (changed.size() - 3) + " more" : "") + ".";
-                          NotificationHelper.show(ctx, 2001, title, body, "radar");
+                      if (!lines.isEmpty() && !seedOnly) {
+                          String body = joinSample(lines, 3)
+                              + (lines.size() > 3 ? " (+" + (lines.size() - 3) + ")" : "");
+                          NotificationHelper.show(
+                              ctx,
+                              2001,
+                              t(lang, "sub_title"),
+                              body,
+                              "radar"
+                          );
                           return true;
                       }
                   } catch (Exception ignored) {
@@ -524,7 +764,28 @@ jobs:
                   return false;
               }
 
-              private boolean checkApiPricing(Context ctx, boolean isKo) {
+              private double extractSubPrice(JSONObject item) {
+                  String[] numKeys = {"priceMo", "entryPrice", "detectedPrice", "minPrice"};
+                  for (String k : numKeys) {
+                      double v = item.optDouble(k, -1.0);
+                      if (!Double.isNaN(v) && v > 0) return v;
+                  }
+                  JSONArray arr = item.optJSONArray("detectedPrices");
+                  if (arr == null) arr = item.optJSONArray("prices");
+                  if (arr != null && arr.length() > 0) {
+                      double minPos = -1.0;
+                      for (int i = 0; i < arr.length(); i++) {
+                          double v = arr.optDouble(i, -1.0);
+                          if (!Double.isNaN(v) && v > 0 && (minPos < 0 || v < minPos)) {
+                              minPos = v;
+                          }
+                      }
+                      if (minPos > 0) return minPos;
+                  }
+                  return -1.0;
+              }
+
+              private boolean checkApiPricing(Context ctx, String lang, boolean seedOnly) {
                   try {
                       String raw = httpGet(OPENROUTER_URL);
                       if (raw == null) return false;
@@ -535,7 +796,8 @@ jobs:
                       String prevRaw = AlertPrefs.getString(ctx, "snap_api_prices", "");
                       JSONObject prev = prevRaw.isEmpty() ? null : new JSONObject(prevRaw);
                       JSONObject current = new JSONObject();
-                      List<String> changed = new ArrayList<>();
+                      List<String> lines = new ArrayList<>();
+                      long now = System.currentTimeMillis();
 
                       for (int i = 0; i < data.length(); i++) {
                           JSONObject m = data.optJSONObject(i);
@@ -547,27 +809,78 @@ jobs:
 
                           double pIn = parseSafeDouble(pricing.optString("prompt", "0"));
                           double pOut = parseSafeDouble(pricing.optString("completion", "0"));
+                          double inM = pIn * 1_000_000.0;
+                          double outM = pOut * 1_000_000.0;
                           String sig = String.format(Locale.US, "%.10f|%.10f", pIn, pOut);
                           current.put(id, sig);
 
-                          if (prev != null && prev.has(id)) {
+                          if (prev != null && prev.has(id) && !seedOnly) {
                               String oldSig = prev.optString(id, "");
                               if (!sig.equals(oldSig)) {
+                                  String[] parts = oldSig.split("\\|");
+                                  double oldInM = parts.length > 0 ? parseSafeDouble(parts[0]) * 1_000_000.0 : inM;
+                                  double oldOutM = parts.length > 1 ? parseSafeDouble(parts[1]) * 1_000_000.0 : outM;
+
+                                  double diffIn = inM - oldInM;
+                                  double diffOut = outM - oldOutM;
+                                  if (Math.abs(diffIn) < 0.0001 && Math.abs(diffOut) < 0.0001) continue;
+
+                                  double pctIn = oldInM > 0.0001 ? (diffIn / oldInM) * 100.0 : 0.0;
+                                  double pctOut = oldOutM > 0.0001 ? (diffOut / oldOutM) * 100.0 : 0.0;
+
                                   String shortName = id.contains("/") ? id.substring(id.indexOf('/') + 1) : id;
-                                  changed.add(shortName);
+                                  StringBuilder detail = new StringBuilder();
+                                  detail.append(shortName).append(": ");
+                                  if (Math.abs(diffIn) >= 0.0001) {
+                                      detail.append(t(lang, "in_lbl")).append(" ")
+                                          .append(formatUsdDelta(diffIn, pctIn));
+                                  }
+                                  if (Math.abs(diffOut) >= 0.0001) {
+                                      if (Math.abs(diffIn) >= 0.0001) detail.append(" / ");
+                                      detail.append(t(lang, "out_lbl")).append(" ")
+                                          .append(formatUsdDelta(diffOut, pctOut));
+                                  }
+
+                                  JSONObject deltaEntry = new JSONObject();
+                                  deltaEntry.put("prevIn", oldInM);
+                                  deltaEntry.put("nextIn", inM);
+                                  deltaEntry.put("diffIn", diffIn);
+                                  deltaEntry.put("pctIn", pctIn);
+                                  deltaEntry.put("prevOut", oldOutM);
+                                  deltaEntry.put("nextOut", outM);
+                                  deltaEntry.put("diffOut", diffOut);
+                                  deltaEntry.put("pctOut", pctOut);
+                                  deltaEntry.put("ts", now);
+
+                                  double mainDiff = Math.abs(diffIn) >= 0.0001 ? diffIn : diffOut;
+                                  double mainPct = Math.abs(diffIn) >= 0.0001 ? pctIn : pctOut;
+                                  JSONObject hist = new JSONObject();
+                                  hist.put("type", "api");
+                                  hist.put("key", id);
+                                  hist.put("label", shortName);
+                                  hist.put("diff", mainDiff);
+                                  hist.put("pct", mainPct);
+                                  hist.put("unit", "USD");
+                                  hist.put("text", detail.toString());
+                                  hist.put("ts", now);
+                                  AlertPrefs.recordDelta(ctx, "api", id, deltaEntry, hist);
+                                  lines.add(detail.toString());
                               }
                           }
                       }
 
                       AlertPrefs.putString(ctx, "snap_api_prices", current.toString());
 
-                      if (!changed.isEmpty()) {
-                          String sample = joinSample(changed, 2);
-                          String title = isKo ? "LLM API 토큰 시세 변동" : "LLM API Token Price Change";
-                          String body = isKo
-                              ? sample + (changed.size() > 2 ? " 외 " + (changed.size() - 2) + "개 모델" : "") + " 토큰 단가가 변경되었습니다."
-                              : "Token pricing updated for " + sample + (changed.size() > 2 ? " +" + (changed.size() - 2) + " more" : "") + ".";
-                          NotificationHelper.show(ctx, 2002, title, body, "api");
+                      if (!lines.isEmpty() && !seedOnly) {
+                          String body = joinLines(lines, 3)
+                              + (lines.size() > 3 ? "\n(+" + (lines.size() - 3) + ")" : "");
+                          NotificationHelper.show(
+                              ctx,
+                              2002,
+                              t(lang, "api_title"),
+                              body,
+                              "api"
+                          );
                           return true;
                       }
                   } catch (Exception ignored) {
@@ -575,7 +888,7 @@ jobs:
                   return false;
               }
 
-              private boolean checkFxRates(Context ctx, boolean isKo) {
+              private boolean checkFxRates(Context ctx, String lang, boolean seedOnly) {
                   try {
                       String raw = httpGet(FX_URL);
                       if (raw == null) return false;
@@ -600,31 +913,135 @@ jobs:
                           return false;
                       }
 
+                      if (seedOnly) return false;
+
                       double diff = newRate - prevRate;
                       double pct = (diff / prevRate) * 100.0;
                       if (Math.abs(pct) >= thresholdPct) {
                           AlertPrefs.putFloat(ctx, "snap_fx_rate", newRate);
-                          String sign = diff >= 0 ? "+" : "";
-                          String rateText = ("KRW".equals(curr) || "JPY".equals(curr))
+                          String arrow = diff >= 0 ? "▲" : "▼";
+                          String sign = diff >= 0 ? "+" : "-";
+                          boolean zeroDec = "KRW".equals(curr) || "JPY".equals(curr);
+                          String rateText = zeroDec
                               ? String.format(Locale.US, "%,.1f", newRate)
                               : String.format(Locale.US, "%.3f", newRate);
-                          String diffText = ("KRW".equals(curr) || "JPY".equals(curr))
-                              ? String.format(Locale.US, "%s%.1f", sign, diff)
-                              : String.format(Locale.US, "%s%.3f", sign, diff);
-                          String pctText = String.format(Locale.US, "%s%.2f%%", sign, pct);
+                          String diffText = zeroDec
+                              ? String.format(Locale.US, "%s%.1f", sign, Math.abs(diff))
+                              : String.format(Locale.US, "%s%.3f", sign, Math.abs(diff));
+                          String pctText = String.format(Locale.US, "%s%.2f%%", diff >= 0 ? "+" : "", pct);
 
-                          String title = isKo
-                              ? "실시간 환율 변동 (USD/" + curr + ")"
-                              : "FX Rate Alert (USD/" + curr + ")";
-                          String body = isKo
-                              ? "현재 1 USD = " + rateText + " " + curr + " (" + diffText + ", " + pctText + ")"
-                              : "1 USD = " + rateText + " " + curr + " (" + diffText + ", " + pctText + ")";
-                          NotificationHelper.show(ctx, 2003, title, body, "matcher");
+                          long now = System.currentTimeMillis();
+                          JSONObject deltaEntry = new JSONObject();
+                          deltaEntry.put("curr", curr);
+                          deltaEntry.put("prev", (double) prevRate);
+                          deltaEntry.put("next", (double) newRate);
+                          deltaEntry.put("diff", diff);
+                          deltaEntry.put("pct", pct);
+                          deltaEntry.put("ts", now);
+
+                          String summaryText = "1 USD = " + rateText + " " + curr
+                              + " (" + arrow + " " + diffText + ", " + pctText + ")";
+                          JSONObject hist = new JSONObject();
+                          hist.put("type", "fx");
+                          hist.put("key", "USD/" + curr);
+                          hist.put("label", "USD/" + curr);
+                          hist.put("diff", diff);
+                          hist.put("pct", pct);
+                          hist.put("unit", curr);
+                          hist.put("text", summaryText);
+                          hist.put("ts", now);
+                          AlertPrefs.recordDelta(ctx, "fx", "USD/" + curr, deltaEntry, hist);
+
+                          String title = t(lang, "fx_title") + " " + arrow + " " + diffText + " " + curr;
+                          NotificationHelper.show(ctx, 2003, title, summaryText, "matcher");
                           return true;
                       }
                   } catch (Exception ignored) {
                   }
                   return false;
+              }
+
+              private String formatUsdDelta(double diff, double pct) {
+                  String arrow = diff >= 0 ? "▲" : "▼";
+                  String sign = diff >= 0 ? "+" : "-";
+                  double abs = Math.abs(diff);
+                  String num = abs < 0.01
+                      ? String.format(Locale.US, "$%.4f", abs)
+                      : String.format(Locale.US, "$%.2f", abs);
+                  if (Math.abs(pct) >= 0.05) {
+                      return String.format(Locale.US, "%s %s%s (%s%.1f%%)", arrow, sign, num, diff >= 0 ? "+" : "", pct);
+                  }
+                  return arrow + " " + sign + num;
+              }
+
+              private String t(String lang, String key) {
+                  if ("ko".equals(lang)) {
+                      switch (key) {
+                          case "check_done_title": return "Vettar 시세 체크 완료";
+                          case "check_done_body": return "새로 감지된 가격·환율 변동이 없습니다.";
+                          case "sub_title": return "AI 구독 요금 변동 감지";
+                          case "sub_drift_tag": return "요금표 변경";
+                          case "api_title": return "LLM API 토큰 시세 변동";
+                          case "fx_title": return "환율 변동";
+                          case "in_lbl": return "입력";
+                          case "out_lbl": return "출력";
+                      }
+                  } else if ("ja".equals(lang)) {
+                      switch (key) {
+                          case "check_done_title": return "Vettar 価格チェック完了";
+                          case "check_done_body": return "新しい価格・為替の変動はありません。";
+                          case "sub_title": return "AIサブスク料金変動を検知";
+                          case "sub_drift_tag": return "料金変更";
+                          case "api_title": return "LLM API トークン単価変動";
+                          case "fx_title": return "為替変動";
+                          case "in_lbl": return "入力";
+                          case "out_lbl": return "出力";
+                      }
+                  } else if ("zh".equals(lang)) {
+                      switch (key) {
+                          case "check_done_title": return "Vettar 价格检查完成";
+                          case "check_done_body": return "未检测到新的价格或汇率变动。";
+                          case "sub_title": return "检测到 AI 订阅价格变动";
+                          case "sub_drift_tag": return "套餐变更";
+                          case "api_title": return "LLM API Token 价格变动";
+                          case "fx_title": return "汇率变动";
+                          case "in_lbl": return "输入";
+                          case "out_lbl": return "输出";
+                      }
+                  } else if ("es".equals(lang)) {
+                      switch (key) {
+                          case "check_done_title": return "Revisión de Vettar completada";
+                          case "check_done_body": return "No hay nuevos cambios de precio o divisa.";
+                          case "sub_title": return "Cambio en suscripciones IA";
+                          case "sub_drift_tag": return "Cambio detectado";
+                          case "api_title": return "Cambio en tarifas LLM API";
+                          case "fx_title": return "Cambio FX";
+                          case "in_lbl": return "Ent.";
+                          case "out_lbl": return "Sal.";
+                      }
+                  } else if ("de".equals(lang)) {
+                      switch (key) {
+                          case "check_done_title": return "Vettar Preisprüfung abgeschlossen";
+                          case "check_done_body": return "Keine neuen Preis- oder Kursänderungen.";
+                          case "sub_title": return "KI-Abopreisänderung erkannt";
+                          case "sub_drift_tag": return "Tarif geändert";
+                          case "api_title": return "LLM-API-Tokenpreis geändert";
+                          case "fx_title": return "FX-Kursänderung";
+                          case "in_lbl": return "In";
+                          case "out_lbl": return "Out";
+                      }
+                  }
+                  switch (key) {
+                      case "check_done_title": return "Vettar Price Check Complete";
+                      case "check_done_body": return "No new price or FX changes detected.";
+                      case "sub_title": return "AI Subscription Price Change";
+                      case "sub_drift_tag": return "Plan updated";
+                      case "api_title": return "LLM API Token Price Change";
+                      case "fx_title": return "FX Alert";
+                      case "in_lbl": return "In";
+                      case "out_lbl": return "Out";
+                      default: return key;
+                  }
               }
 
               private boolean isFlagshipModel(String id) {
@@ -654,6 +1071,16 @@ jobs:
                   return sb.toString();
               }
 
+              private String joinLines(List<String> list, int limit) {
+                  StringBuilder sb = new StringBuilder();
+                  int n = Math.min(list.size(), limit);
+                  for (int i = 0; i < n; i++) {
+                      if (i > 0) sb.append("\n");
+                      sb.append(list.get(i));
+                  }
+                  return sb.toString();
+              }
+
               private String httpGet(String urlStr) {
                   HttpURLConnection conn = null;
                   try {
@@ -662,7 +1089,7 @@ jobs:
                       conn.setRequestMethod("GET");
                       conn.setConnectTimeout(15000);
                       conn.setReadTimeout(15000);
-                      conn.setRequestProperty("User-Agent", "VettarAndroid/1.1");
+                      conn.setRequestProperty("User-Agent", "VettarAndroid/1.2");
                       int code = conn.getResponseCode();
                       if (code < 200 || code >= 300) return null;
 
@@ -690,6 +1117,7 @@ jobs:
 
           import android.Manifest;
           import android.content.Intent;
+          import android.content.res.Configuration;
           import android.graphics.Color;
           import android.net.Uri;
           import android.os.Build;
@@ -772,7 +1200,15 @@ jobs:
                       );
                   }
 
-                  PriceMonitorWorker.scheduleOrCancel(this);
+                  // Preserve existing periodic timer instead of resetting on every launch
+                  PriceMonitorWorker.scheduleOrCancel(this, false);
+                  PriceMonitorWorker.seedBaselineIfNeeded(this);
+              }
+
+              @Override
+              public void onConfigurationChanged(@NonNull Configuration newConfig) {
+                  super.onConfigurationChanged(newConfig);
+                  notifyWebNativeReady();
               }
 
               @Override
@@ -805,7 +1241,7 @@ jobs:
               ) {
                   super.onRequestPermissionsResult(requestCode, permissions, grantResults);
                   if (requestCode == REQ_NOTIF) {
-                      PriceMonitorWorker.scheduleOrCancel(this);
+                      PriceMonitorWorker.scheduleOrCancel(this, false);
                       notifyWebNativeReady();
                   }
               }
@@ -849,6 +1285,22 @@ jobs:
                   }
               }
 
+              private void openBatteryOptimizationPrompt() {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                      try {
+                          Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+                          intent.setData(Uri.parse("package:" + getPackageName()));
+                          startActivity(intent);
+                          return;
+                      } catch (Exception ignored) {
+                      }
+                      try {
+                          startActivity(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+                      } catch (Exception ignored) {
+                      }
+                  }
+              }
+
               @Override
               public void onBackPressed() {
                   if (webView != null && webView.canGoBack()) {
@@ -865,11 +1317,26 @@ jobs:
                   }
 
                   @JavascriptInterface
+                  public String getSystemLanguage() {
+                      return AlertPrefs.getSystemLang();
+                  }
+
+                  @JavascriptInterface
                   public String getAlertSettings() {
                       return AlertPrefs.toJsonString(
                           MainActivity.this,
                           NotificationHelper.hasPermission(MainActivity.this)
                       );
+                  }
+
+                  @JavascriptInterface
+                  public String getPriceDeltas() {
+                      return AlertPrefs.getDeltasJson(MainActivity.this);
+                  }
+
+                  @JavascriptInterface
+                  public void clearPriceDeltas() {
+                      AlertPrefs.clearDeltas(MainActivity.this);
                   }
 
                   @JavascriptInterface
@@ -882,11 +1349,28 @@ jobs:
                       int intervalMin,
                       String lang
                   ) {
-                      AlertPrefs.saveSettings(
-                          MainActivity.this,
-                          sub, api, fx, currency, thresholdPct, intervalMin, lang
+                      updateAlertSettingsEx(
+                          sub, api, fx, currency, thresholdPct, intervalMin, lang,
+                          AlertPrefs.isAutoLang(MainActivity.this)
                       );
-                      PriceMonitorWorker.scheduleOrCancel(MainActivity.this);
+                  }
+
+                  @JavascriptInterface
+                  public void updateAlertSettingsEx(
+                      boolean sub,
+                      boolean api,
+                      boolean fx,
+                      String currency,
+                      float thresholdPct,
+                      int intervalMin,
+                      String lang,
+                      boolean autoLang
+                  ) {
+                      boolean scheduleChanged = AlertPrefs.saveSettings(
+                          MainActivity.this,
+                          sub, api, fx, currency, thresholdPct, intervalMin, lang, autoLang
+                      );
+                      PriceMonitorWorker.scheduleOrCancel(MainActivity.this, scheduleChanged);
                       if ((sub || api || fx) && !NotificationHelper.hasPermission(MainActivity.this)) {
                           runOnUiThread(() -> askOrOpenNotificationSettings());
                       }
@@ -898,16 +1382,32 @@ jobs:
                   }
 
                   @JavascriptInterface
+                  public void requestBatteryOptimizationExemption() {
+                      runOnUiThread(() -> openBatteryOptimizationPrompt());
+                  }
+
+                  @JavascriptInterface
                   public void sendTestNotification() {
                       if (!NotificationHelper.hasPermission(MainActivity.this)) {
                           runOnUiThread(() -> askOrOpenNotificationSettings());
                           return;
                       }
-                      boolean isKo = "ko".equals(AlertPrefs.getLang(MainActivity.this));
-                      String title = isKo ? "Vettar 실시간 알림 테스트" : "Vettar Alert Test";
-                      String body = isKo
-                          ? "구독 요금 · API 시세 · 환율 변동 시 이렇게 알림이 도착합니다."
-                          : "You will be notified like this when prices or FX rates change.";
+                      String lang = AlertPrefs.getLang(MainActivity.this);
+                      String title;
+                      String body;
+                      if ("ko".equals(lang)) {
+                          title = "환율 변동 ▲ +12.5 KRW (테스트)";
+                          body = "1 USD = 1,412.5 KRW (▲ +12.5, +0.89%) · 백그라운드 알림 정상 작동 중";
+                      } else if ("ja".equals(lang)) {
+                          title = "為替変動 ▲ +1.2 JPY (テスト)";
+                          body = "1 USD = 153.2 JPY (▲ +1.2, +0.79%) · バックグラウンド通知有効";
+                      } else if ("zh".equals(lang)) {
+                          title = "汇率变动 ▲ +0.06 CNY (测试)";
+                          body = "1 USD = 7.31 CNY (▲ +0.06, +0.83%) · 后台通知正常运行";
+                      } else {
+                          title = "FX Alert ▲ +0.89% (Test)";
+                          body = "1 USD = 1,412.5 KRW (▲ +12.5, +0.89%) · Background alerts active";
+                      }
                       NotificationHelper.show(MainActivity.this, 2099, title, body, "matcher");
                   }
 
