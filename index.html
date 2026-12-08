@@ -394,6 +394,7 @@
             onchange="setLanguage(this.value, true)"
             class="pl-6 pr-1.5 sm:pl-8 sm:pr-3 py-1.5 rounded-full bg-surface-dark border border-white/5 text-[11px] sm:text-xs font-medium text-zinc-200 hover:bg-surface-darkHover focus:outline-none cursor-pointer whitespace-nowrap shrink-0"
           >
+            <option value="auto" id="langAutoOption">AUTO</option>
             <option value="en">EN</option>
             <option value="ko">KO</option>
             <option value="ja">JA</option>
@@ -467,6 +468,8 @@
           <span data-i18n="heroBadge">Zero-Sponsored Rankings</span>
           <span class="opacity-30 hidden sm:inline">·</span>
           <span class="hidden sm:inline tnum" id="statLastScan">Loading...</span>
+          <span class="opacity-30" id="heroFxSep">·</span>
+          <span class="inline-flex items-center gap-1.5 font-mono text-[11px] tnum" id="heroFxChip"></span>
         </div>
 
         <h1 class="text-3xl sm:text-4xl font-bold tracking-tight leading-snug" data-i18n="heroTitle">
@@ -774,6 +777,15 @@
         <button id="alertPermBtn" onclick="requestNativeNotifPerm()" class="hidden px-3 py-1.5 rounded-xl bg-amber-400 text-zinc-950 font-semibold text-[11px] shrink-0" data-i18n="alertAllowPerm">Allow</button>
       </div>
 
+      <!-- Background Battery Exemption Banner (Android APK) -->
+      <div id="alertBatteryBanner" class="hidden rounded-2xl bg-chip-dark p-3.5 text-xs flex items-center justify-between gap-3 alert-item-card">
+        <div class="space-y-0.5 min-w-0">
+          <div class="font-semibold flex items-center gap-1.5" id="alertBatteryTitle">Background Power</div>
+          <div class="text-[11px] text-zinc-500 leading-snug" id="alertBatteryDesc">Allow unrestricted background checks even when the app is closed.</div>
+        </div>
+        <button id="alertBatteryBtn" type="button" onclick="requestBatteryExemption()" class="px-3 py-1.5 rounded-xl bg-amber-400 text-zinc-950 font-semibold text-[11px] shrink-0" data-i18n="alertBatteryAllow">Unrestrict</button>
+      </div>
+
       <!-- 3 Independent Manual Toggles -->
       <div class="space-y-2.5">
         <!-- 1. Subscription Pricing Alert -->
@@ -830,6 +842,15 @@
         </div>
       </div>
 
+      <!-- Recent Detected Price Changes (▲ / ▼) -->
+      <div class="rounded-2xl bg-chip-dark p-3.5 space-y-2.5 alert-item-card" id="alertHistoryBox">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-semibold" data-i18n="alertHistoryTitle">Recent Price Changes</span>
+          <button type="button" id="alertClearHistBtn" onclick="clearAllPriceDeltas()" class="text-[11px] text-zinc-500 hover:text-amber-400 font-medium" data-i18n="alertClearHist">Clear</button>
+        </div>
+        <div id="alertHistoryList" class="space-y-1.5 max-h-36 overflow-y-auto text-[11px]"></div>
+      </div>
+
       <!-- Feedback Toast inside Modal -->
       <div id="alertFeedback" class="hidden text-center text-xs font-medium text-emerald-400"></div>
 
@@ -884,7 +905,7 @@
     const FALLBACK_FX = { USD: 1, KRW: 1400, JPY: 152, CNY: 7.25, EUR: 0.92 };
 
     const SUPPORTED_LANGS = ['en', 'ko', 'ja', 'zh', 'es', 'de'];
-    const I18N = {"en": {"pageTitle": "Vettar — Verified AI Stack Matcher & Live Pricing Telemetry", "tabMatcher": "Stack Matcher", "tabRadar": "Pricing Radar (34)", "tabApi": "Live API Feed", "tabMatcherMob": "Matcher", "tabRadarMob": "Radar (34)", "tabApiMob": "API Feed", "syncBtn": "Sync", "syncScanning": "Scanning...", "syncDone": "Synced", "themeLight": "Light", "themeDark": "Dark", "statTools": "Tools", "statEmbedded": "Baseline", "heroBadge": "Zero-Sponsored Rankings", "heroTitle": "Calibrate your verified AI stack in 3 clicks.", "heroSub": "Select your workflow, monthly budget, and priority to compute a lean 3-tool combination from 34 tracked platforms.", "step01": "STEP 01", "step01Label": "Primary Workflow", "step02": "STEP 02", "step02Label": "Monthly Budget", "step03": "STEP 03", "step03Label": "Optimization Target", "uc_all": "All-Rounder", "uc_coding": "Coding & Apps", "uc_writing": "Writing & Docs", "uc_research": "Deep Research", "uc_design": "Image & Brand", "uc_video": "Video & Audio", "uc_automation": "Workflow Automation & Agents", "b_0": "Zero Spend (Free Tiers Only)", "b_25": "Lean Solo Stack", "b_60": "Pro Builder Stack", "b_999": "Unconstrained Best-in-Class", "b_any": "Any", "b_0_short": "$0 Free Only", "b_999_short": "Unconstrained", "p_value": "Max Performance per Dollar", "p_quality": "Absolute Output Quality", "p_speed": "Fastest Shipping & Workflow", "p_privacy": "Data Privacy / Self-Hostable", "outTag": "Recommended 3-Tool Combination", "estTotal": "Estimated Total", "annualSave": "Annual Savings", "billMoShort": "MO", "billYrShort": "YR", "role0": "Core Engine", "role1": "Specialist", "role2": "Force Multiplier", "watchout": "Watchout", "visit": "Visit", "inspect": "Inspect", "freeWord": "Free", "freeTierWord": "Free Tier", "openFreeWord": "Open / Free", "perMo": "/mo", "perYr": "/yr", "matcherFootTip": "Click any tool card to inspect its verified pricing & hidden limits.", "inspectAll34": "Inspect all 34 tools →", "radarTitle": "Live AI Pricing Radar", "radarSub": "Official billing tiers, hidden rate limits, and automated HTTP verification across 34 major AI tools.", "radarSearchPh": "Filter tools, makers... (/)", "sortScore": "Sort: Vettar Score", "sortPriceAsc": "Sort: Price (Low → High)", "sortPriceDesc": "Sort: Price (High → Low)", "sortName": "Sort: Name (A → Z)", "billingMonthly": "Billing: Monthly", "billingAnnual": "Billing: Annual", "pill_all": "All (34)", "pill_chat": "Chat (7)", "pill_code": "Coding (7)", "pill_image": "Image (5)", "pill_video": "Video (5)", "pill_audio": "Audio (4)", "pill_auto": "Automation (6)", "cat_chat": "Chat & Reasoning", "cat_code": "Coding & Agents", "cat_image": "Image & Design", "cat_video": "Video & Motion", "cat_audio": "Audio & Voice", "cat_auto": "Automation & Docs", "freeOnlyOff": "Free Tier Only: Off", "freeOnlyOn": "Free Tier Only: On", "thPlatform": "Platform", "thCategory": "Category", "thEntryPaid": "Entry Paid", "thFreeTier": "Free Tier", "thTelemetry": "Status", "thScore": "Score", "thAction": "Action", "yesBadge": "Yes", "paidOnlyBadge": "Paid Only", "openBtn": "Open ↗", "emptyRadar": "No tools match your current filter.", "apiTitle": "Live LLM API Token Feed", "apiSub": "Real-time per-1M input/output token pricing and context lengths fetched directly from OpenRouter.", "apiSearchPh": "Filter model ID (claude, gpt, gemini)...", "apiSortFeatured": "Sort: Featured Flagships", "apiSortInput": "Sort: Cheapest Input / 1M", "apiSortContext": "Sort: Largest Context", "apiRefresh": "Refresh Live", "apiLoading": "Fetching live model pricing from OpenRouter...", "apiLiveMsg": "Live — Loaded {n} models from OpenRouter API.", "apiFallbackMsg": "Offline snapshot ({n} flagship models). Click Refresh Live on open network.", "thModel": "Model", "thContext": "Context", "thInput1M": "Input / 1M", "thOutput1M": "Output / 1M", "thProviderId": "Provider ID", "emptyApi": "No API models match your query.", "footerTagline": "Independent AI Stack Matcher & Pricing Telemetry.", "footerDisclaimer": "Not affiliated with listed vendors.", "footMethod": "Methodology", "footFtc": "FTC Disclosure", "footPrivacy": "Privacy (Zero Cookies)", "drawerTitle": "Telemetry Inspector", "vettarScore": "Vettar Score", "billingStruct": "Verified Billing Structure", "lblMonthlyEntry": "Monthly Entry", "lblAnnualEquiv": "Annual Equiv.", "lblFreeTier": "Free Tier", "valAvailable": "Available", "valNone": "None", "lblTiers": "Tiers", "lblPrivacy": "Privacy", "hiddenLimits": "Hidden Limits / Watchout", "receiptTitle": "Automated Receipt Telemetry (Technical)", "lblEndpoint": "Endpoint", "lblHttpStatus": "HTTP Status", "lblLatency": "Latency", "lblDigest": "SHA-256 Digest", "lblLastVerified": "Last Verified", "lblPriceDrift": "Price Drift", "driftDetected": "Detected — Review Official Page", "driftNone": "None", "btnOpenOfficial": "Open Official Site ↗", "btnVerifyPricing": "Verify Official Pricing Page ↗", "ftcActiveNote": "Partner link active · Zero extra cost to you.", "closeBtn": "Close", "statSnapSuffix": "Snapshot", "modal_methodology_title": "Verification Methodology", "modal_methodology_body": "<p><strong>1. Automated 6-Hour Telemetry:</strong> A GitHub Actions bot scans all 34 official vendor pricing URLs every 6 hours, recording HTTP status, response latency, and a SHA-256 fingerprint of detected tiers.</p><p><strong>2. Price Drift Detection:</strong> When a vendor changes its public pricing numbers, Vettar flags a <em>Price Drift</em> alert.</p><p><strong>3. Live API Token Feed:</strong> Model token rates are fetched directly by your browser from OpenRouter.</p><p><strong>4. Editorial Independence:</strong> Stack matching scores are purely mathematical. Partner links never alter ranking.</p>", "modal_ftc_title": "FTC Affiliate Disclosure", "modal_ftc_body": "<p>Vettar is 100% free with zero ads. Some outbound links may be partner links to keep the telemetry bot running at <strong>no additional cost to you</strong>.</p>", "modal_privacy_title": "Privacy Policy (Zero Cookies)", "modal_privacy_body": "<p>Vettar requires no account, sets zero tracking cookies, and never sells personal data. Theme and language preferences stay strictly in your browser.</p>", "alertBtn": "Alerts", "alertModalTitle": "Live Price Alerts", "alertModalSub": "Toggle each alert ON/OFF independently", "alertAllowPerm": "Allow", "alertSubTitle": "34 AI Subscription Pricing", "alertSubDesc": "Notify when official plan changes (DRIFT) are detected.", "alertApiTitle": "LLM API Token Pricing", "alertApiDesc": "Notify when flagship OpenRouter 1M token rates change.", "alertFxTitle": "Live Exchange Rate (FX)", "alertFxDescTpl": "Notify when USD/{c} moves beyond threshold.", "alertFxSens": "Trigger Threshold", "alertInterval": "Check Interval", "int15": "15m", "int30": "30m", "int60": "1h", "alertTestBtn": "Send Test Alert", "alertCheckNowBtn": "Check Now", "alertStatusActive": "Android Background Active", "alertStatusOff": "All Background Alerts Paused", "alertStatusNeedPerm": "Notification Permission Needed", "alertStatusWeb": "Web Mode (APK Required for Background)", "alertStatusWebDesc": "Settings are saved; install the Android APK for background alerts.", "alertLastCheck": "Last check: {t}", "alertNotCheckedYet": "Monitoring scheduled automatically", "alertTestSent": "Test alert sent!", "alertCheckStarted": "Checking subscriptions, API & FX rates now...", "alertWebPermDenied": "Browser notification permission is blocked."}, "ko": {"pageTitle": "Vettar — 검증된 AI 조합 매칭 & 실시간 가격 레이더", "tabMatcher": "조합 추천", "tabRadar": "가격 레이더 (34)", "tabApi": "API 시세", "tabMatcherMob": "조합 추천", "tabRadarMob": "레이더 (34)", "tabApiMob": "API 시세", "syncBtn": "동기화", "syncScanning": "스캔 중...", "syncDone": "완료", "themeLight": "라이트", "themeDark": "다크", "statTools": "개 AI 검증 중", "statEmbedded": "기준 데이터", "heroBadge": "광고 순위 0%", "heroTitle": "클릭 3번으로 딱 맞는 AI 조합을 찾으세요.", "heroSub": "작업 목적·월 예산·우선순위만 고르면 34개 주요 AI 중 가장 효율적인 3종 조합을 즉시 계산합니다.", "step01": "STEP 01", "step01Label": "주요 작업 목적", "step02": "STEP 02", "step02Label": "월 예산 상한", "step03": "STEP 03", "step03Label": "최적화 기준", "uc_all": "올라운더 (범용)", "uc_coding": "코딩 · 앱 개발", "uc_writing": "글쓰기 · 문서", "uc_research": "심층 리서치", "uc_design": "이미지 · 브랜딩", "uc_video": "영상 · 오디오", "uc_automation": "업무 자동화 · 에이전트", "b_0": "무지출 (무료 플랜 전용)", "b_25": "실속 1인 조합", "b_60": "프로 빌더 조합", "b_999": "예산 무제한 (최상급)", "b_any": "무제한", "b_0_short": "$0 무료 전용", "b_999_short": "예산 무제한", "p_value": "최강 가성비 (달러당 성능)", "p_quality": "압도적 결과물 퀄리티", "p_speed": "가장 빠른 작업 속도", "p_privacy": "보안 · 프라이버시 / 셀프호스팅", "outTag": "맞춤 계산 결과 · 3종 AI 스택", "estTotal": "예상 월 합계", "annualSave": "연간 절약액", "billMoShort": "월간", "billYrShort": "연간", "role0": "핵심 엔진", "role1": "특화 툴", "role2": "효율 증폭", "watchout": "주의 포인트", "visit": "바로가기", "inspect": "상세", "freeWord": "무료", "freeTierWord": "무료 플랜", "openFreeWord": "오픈 / 무료", "perMo": "/월", "perYr": "/년", "matcherFootTip": "카드를 누르면 공식 요금제 검증 영수증과 숨은 사용량 제한을 볼 수 있습니다.", "inspectAll34": "34개 AI 전체 레이더 보기 →", "radarTitle": "실시간 AI 가격 레이더", "radarSub": "주요 AI 34종의 공식 요금제, 숨은 사용량 제한, 6시간 주기 자동 검증 현황을 비교합니다.", "radarSearchPh": "툴 이름, 개발사 검색... (/)", "sortScore": "정렬: Vettar 점수순", "sortPriceAsc": "정렬: 낮은 가격순", "sortPriceDesc": "정렬: 높은 가격순", "sortName": "정렬: 이름순 (A→Z)", "billingMonthly": "결제: 월간", "billingAnnual": "결제: 연간", "pill_all": "전체 (34)", "pill_chat": "채팅 (7)", "pill_code": "코딩 (7)", "pill_image": "이미지 (5)", "pill_video": "영상 (5)", "pill_audio": "오디오 (4)", "pill_auto": "자동화 (6)", "cat_chat": "채팅 · 추론", "cat_code": "코딩 · 에이전트", "cat_image": "이미지 · 디자인", "cat_video": "영상 · 모션", "cat_audio": "오디오 · 음성", "cat_auto": "자동화 · 문서", "freeOnlyOff": "무료 플랜만: 끔", "freeOnlyOn": "무료 플랜만: 켬", "thPlatform": "플랫폼", "thCategory": "카테고리", "thEntryPaid": "유료 시작가", "thFreeTier": "무료 플랜", "thTelemetry": "검증 상태", "thScore": "점수", "thAction": "이동", "yesBadge": "지원", "paidOnlyBadge": "유료 전용", "openBtn": "열기 ↗", "emptyRadar": "조건에 맞는 AI 툴이 없습니다.", "apiTitle": "실시간 LLM API 토큰 시세", "apiSub": "OpenRouter 공개 API에서 100만 토큰당 입력/출력 가격과 컨텍스트 길이를 실시간으로 불러옵니다.", "apiSearchPh": "모델 ID 검색 (claude, gpt, gemini)...", "apiSortFeatured": "정렬: 주요 플래그십", "apiSortInput": "정렬: 입력 최저가순", "apiSortContext": "정렬: 컨텍스트 큰 순", "apiRefresh": "새로고침", "apiLoading": "OpenRouter에서 최신 모델 시세를 불러오는 중...", "apiLiveMsg": "실시간 연결됨 — OpenRouter API에서 {n}개 모델을 불러왔습니다.", "apiFallbackMsg": "오프라인 스냅샷 ({n}개 주요 모델).", "thModel": "모델명", "thContext": "컨텍스트", "thInput1M": "입력 / 1M", "thOutput1M": "출력 / 1M", "thProviderId": "모델 ID", "emptyApi": "일치하는 API 모델이 없습니다.", "footerTagline": "독립 AI 스택 매칭 & 실시간 가격 검증 보드.", "footerDisclaimer": "목록에 있는 기업과 공식 제휴 관계가 아닙니다.", "footMethod": "검증 방법론", "footFtc": "제휴 고지 (FTC)", "footPrivacy": "개인정보 (쿠키 0개)", "drawerTitle": "상세 검증 인스펙터", "vettarScore": "Vettar 점수", "billingStruct": "검증된 요금 구조", "lblMonthlyEntry": "월간 시작가", "lblAnnualEquiv": "연간 월 환산", "lblFreeTier": "무료 플랜", "valAvailable": "제공", "valNone": "없음", "lblTiers": "주요 플랜", "lblPrivacy": "데이터 정책", "hiddenLimits": "숨은 제한 / 주의사항", "receiptTitle": "자동화 봇 검증 영수증 (기술 로그)", "lblEndpoint": "공식 요금 페이지", "lblHttpStatus": "HTTP 응답", "lblLatency": "응답 속도", "lblDigest": "SHA-256 지문", "lblLastVerified": "최근 검증 시각", "lblPriceDrift": "가격 변동 감지", "driftDetected": "변동 감지 — 공식 페이지 확인 필요", "driftNone": "변동 없음", "btnOpenOfficial": "공식 사이트 바로가기 ↗", "btnVerifyPricing": "공식 요금 페이지 직접 확인 ↗", "ftcActiveNote": "파트너 링크 적용 · 추가 비용 없음.", "closeBtn": "닫기", "statSnapSuffix": "스냅샷", "modal_methodology_title": "Vettar 검증 방법론", "modal_methodology_body": "<p><strong>1. 6시간 주기 자동 순찰:</strong> GitHub Actions 봇이 6시간마다 34개 AI 공식 요금 페이지를 점검합니다.</p><p><strong>2. 가격 변동 감지:</strong> 공식 요금 숫자가 바뀌면 즉시 알림을 표시합니다.</p><p><strong>3. 순위 독립성:</strong> 매칭 점수는 수식으로만 계산되며 제휴 링크는 순위에 영향을 주지 않습니다.</p>", "modal_ftc_title": "제휴 링크 투명성 고지 (FTC)", "modal_ftc_body": "<p>Vettar는 광고 없이 무료로 운영됩니다. 일부 이동 버튼에 파트너 링크가 포함될 수 있으나 <strong>사용자에게 추가 비용은 전혀 발생하지 않습니다.</strong></p>", "modal_privacy_title": "개인정보 처리방침 (쿠키 0개)", "modal_privacy_body": "<p>회원가입과 추적 쿠키가 없으며, 테마와 언어 설정만 브라우저 로컬 저장소에 보관됩니다.</p>", "alertBtn": "알림", "alertModalTitle": "실시간 시세 변동 알림", "alertModalSub": "원하는 항목만 개별적으로 ON/OFF 하세요", "alertAllowPerm": "권한 허용", "alertSubTitle": "34개 AI 구독 요금 변동", "alertSubDesc": "공식 요금제 변동(DRIFT)이 감지되면 즉시 알림을 보냅니다.", "alertApiTitle": "LLM API 토큰 시세 변동", "alertApiDesc": "OpenRouter 주요 플래그십 모델의 1M 토큰 단가 변동 시 알림.", "alertFxTitle": "실시간 환율 변동", "alertFxDescTpl": "USD/{c} 환율이 설정한 변동폭 이상 움직일 때 알림.", "alertFxSens": "환율 감지 폭", "alertInterval": "백그라운드 체크 주기", "int15": "15분", "int30": "30분", "int60": "1시간", "alertTestBtn": "테스트 알림 보내기", "alertCheckNowBtn": "지금 시세 체크", "alertStatusActive": "안드로이드 백그라운드 감시 활성", "alertStatusOff": "모든 백그라운드 알림 꺼짐", "alertStatusNeedPerm": "알림 권한 허용이 필요합니다", "alertStatusWeb": "웹 브라우저 모드 (백그라운드 알림은 APK 전용)", "alertStatusWebDesc": "설정은 저장되며, Vettar APK 앱에서 백그라운드 자동 알림이 작동합니다.", "alertLastCheck": "최근 백그라운드 체크: {t}", "alertNotCheckedYet": "설정된 주기로 자동 감시 대기 중", "alertTestSent": "테스트 알림을 보냈습니다!", "alertCheckStarted": "구독 요금 · API · 환율 변동을 지금 확인 중입니다...", "alertWebPermDenied": "브라우저 알림 권한이 차단되어 있습니다."}, "ja": {"pageTitle": "Vettar — 検証済みAIスタック診断 & リアルタイム料金レーダー", "tabMatcher": "スタック診断", "tabRadar": "料金レーダー (34)", "tabApi": "API相場", "tabMatcherMob": "診断", "tabRadarMob": "レーダー (34)", "tabApiMob": "API相場", "syncBtn": "同期", "syncScanning": "スキャン中...", "syncDone": "完了", "themeLight": "ライト", "themeDark": "ダーク", "statTools": "ツール監視中", "statEmbedded": "基準データ", "heroBadge": "広告順位0%", "heroTitle": "3クリックで最適なAI構成を診断。", "heroSub": "用途・月額予算・優先条件を選ぶだけで、主要34サービスから無駄のない3ツール構成を即座に算出します。", "step01": "STEP 01", "step01Label": "主な用途", "step02": "STEP 02", "step02Label": "月額予算の上限", "step03": "STEP 03", "step03Label": "重視するポイント", "uc_all": "オールラウンド", "uc_coding": "開発・コーディング", "uc_writing": "執筆・ドキュメント", "uc_research": "リサーチ・調査", "uc_design": "画像・デザイン", "uc_video": "動画・音声生成", "uc_automation": "業務自動化・エージェント", "b_0": "完全無料（無料枠のみ）", "b_25": "ミニマル個人構成", "b_60": "プロ開発・制作構成", "b_999": "予算上限なし（最高峰）", "b_any": "上限なし", "b_0_short": "$0 無料のみ", "b_999_short": "上限なし", "p_value": "コストパフォーマンス重視", "p_quality": "出力品質・精度を最優先", "p_speed": "制作スピード・手軽さ重視", "p_privacy": "プライバシー・セルフホスト", "outTag": "診断結果 · おすすめ3ツール構成", "estTotal": "月額合計目安", "annualSave": "年間節約額", "billMoShort": "月払", "billYrShort": "年払", "role0": "コアエンジン", "role1": "専門ツール", "role2": "効率ブースト", "watchout": "注意点", "visit": "公式へ", "inspect": "詳細", "freeWord": "無料", "freeTierWord": "無料枠", "openFreeWord": "オープン / 無料", "perMo": "/月", "perYr": "/年", "matcherFootTip": "カードをクリックすると公式料金の検証ログと隠れた制限を確認できます。", "inspectAll34": "全34ツールのレーダーを見る →", "radarTitle": "リアルタイムAI料金レーダー", "radarSub": "主要AI 34サービスの公式プラン、隠れた利用制限、6時間ごとの自動検証ログを比較。", "radarSearchPh": "ツール名・開発元で絞込... (/)", "sortScore": "並替: Vettarスコア順", "sortPriceAsc": "並替: 安い順", "sortPriceDesc": "並替: 高い順", "sortName": "並替: 名前順", "billingMonthly": "表示: 月額", "billingAnnual": "表示: 年額換算", "pill_all": "すべて (34)", "pill_chat": "チャット (7)", "pill_code": "開発 (7)", "pill_image": "画像 (5)", "pill_video": "動画 (5)", "pill_audio": "音声 (4)", "pill_auto": "自動化 (6)", "cat_chat": "チャット・推論", "cat_code": "開発・エージェント", "cat_image": "画像・デザイン", "cat_video": "動画・映像", "cat_audio": "音声・音楽", "cat_auto": "自動化・文書", "freeOnlyOff": "無料枠ありのみ: OFF", "freeOnlyOn": "無料枠ありのみ: ON", "thPlatform": "プラットフォーム", "thCategory": "カテゴリ", "thEntryPaid": "有料最安", "thFreeTier": "無料枠", "thTelemetry": "ステータス", "thScore": "スコア", "thAction": "リンク", "yesBadge": "あり", "paidOnlyBadge": "有料のみ", "openBtn": "開く ↗", "emptyRadar": "条件に一致するツールがありません。", "apiTitle": "リアルタイム LLM API トークン相場", "apiSub": "OpenRouter公開レジストリから100万トークンあたりの単価とコンテキスト長をリアルタイム取得。", "apiSearchPh": "モデルIDで検索...", "apiSortFeatured": "並替: 主要フラッグシップ", "apiSortInput": "並替: 入力単価が安い順", "apiSortContext": "並替: コンテキスト長順", "apiRefresh": "最新を取得", "apiLoading": "OpenRouterから最新API相場を取得中...", "apiLiveMsg": "LIVE — OpenRouter APIから{n}モデルを取得しました。", "apiFallbackMsg": "オフラインスナップショット（{n}モデル）。", "thModel": "モデル名", "thContext": "コンテキスト", "thInput1M": "入力 / 1M", "thOutput1M": "出力 / 1M", "thProviderId": "モデルID", "emptyApi": "一致するAPIモデルが見つかりません。", "footerTagline": "独立系AIスタック診断 & リアルタイム料金テレメトリ。", "footerDisclaimer": "掲載企業とは独立して運営されています。", "footMethod": "検証方式", "footFtc": "アフィリエイト開示", "footPrivacy": "プライバシー (Cookie不使用)", "drawerTitle": "テレメトリ検証インスペクタ", "vettarScore": "Vettarスコア", "billingStruct": "検証済み料金プラン", "lblMonthlyEntry": "月額プラン最安", "lblAnnualEquiv": "年額契約の月額換算", "lblFreeTier": "無料プラン", "valAvailable": "あり", "valNone": "なし", "lblTiers": "主なプラン", "lblPrivacy": "データ保護", "hiddenLimits": "注意点・隠れた制限", "receiptTitle": "自動巡回Bot 検証レシート (技術ログ)", "lblEndpoint": "公式料金URL", "lblHttpStatus": "HTTP応答", "lblLatency": "応答時間", "lblDigest": "SHA-256ハッシュ", "lblLastVerified": "最終検証時刻", "lblPriceDrift": "価格変動検知", "driftDetected": "変動検知 — 公式ページをご確認ください", "driftNone": "変動なし", "btnOpenOfficial": "公式サイトを開く ↗", "btnVerifyPricing": "公式料金ページを直接確認 ↗", "ftcActiveNote": "パートナーリンク適用 · 追加費用なし。", "closeBtn": "閉じる", "statSnapSuffix": "スナップショット", "modal_methodology_title": "検証メソッド", "modal_methodology_body": "<p>GitHub Actions上のBotが6時間ごとに34社の公式料金ページを巡回し、中立的な数式でスコアを算出しています。</p>", "modal_ftc_title": "アフィリエイト透明性開示", "modal_ftc_body": "<p>一部リンクにパートナーリンクが含まれる場合がありますが、<strong>追加負担は一切ありません。</strong></p>", "modal_privacy_title": "プライバシーポリシー", "modal_privacy_body": "<p>会員登録不要・Cookie不使用。設定のみブラウザに保存されます。</p>", "alertBtn": "通知", "alertModalTitle": "リアルタイム価格変動通知", "alertModalSub": "項目ごとに手動でON/OFFを切り替えられます", "alertAllowPerm": "許可", "alertSubTitle": "34 AIサブスク料金変動", "alertSubDesc": "公式プランの変更(DRIFT)を検知した際に通知します。", "alertApiTitle": "LLM APIトークン相場変動", "alertApiDesc": "OpenRouter主要モデルの1Mトークン単価変更時に通知します。", "alertFxTitle": "リアルタイム為替変動", "alertFxDescTpl": "USD/{c}が設定幅を超えて動いた際に通知します。", "alertFxSens": "為替しきい値", "alertInterval": "チェック間隔", "int15": "15分", "int30": "30分", "int60": "1時間", "alertTestBtn": "テスト通知を送信", "alertCheckNowBtn": "今すぐチェック", "alertStatusActive": "Androidバックグラウンド監視中", "alertStatusOff": "すべての通知がOFFです", "alertStatusNeedPerm": "通知の許可が必要です", "alertStatusWeb": "Webモード（自動通知はAPK版で利用可能）", "alertStatusWebDesc": "設定は保存されます。APK版でバックグラウンド通知が動作します。", "alertLastCheck": "最終チェック: {t}", "alertNotCheckedYet": "バックグラウンド監視待機中", "alertTestSent": "テスト通知を送信しました！", "alertCheckStarted": "最新データをチェック中...", "alertWebPermDenied": "ブラウザの通知権限がブロックされています。"}, "zh": {"pageTitle": "Vettar — AI 工具组合匹配 & 实时价格雷达", "tabMatcher": "组合匹配", "tabRadar": "价格雷达 (34)", "tabApi": "API 价格", "tabMatcherMob": "匹配", "tabRadarMob": "雷达 (34)", "tabApiMob": "API", "syncBtn": "同步", "syncScanning": "扫描中...", "syncDone": "已同步", "themeLight": "浅色", "themeDark": "深色", "statTools": "款工具监测中", "statEmbedded": "基准数据", "heroBadge": "零赞助排名", "heroTitle": "3次点击，校准你的高性价比 AI 组合。", "heroSub": "选择场景、月度预算与优先级，立即从 34 款主流 AI 中计算最优 3 工具组合。", "step01": "步骤 01", "step01Label": "核心使用场景", "step02": "步骤 02", "step02Label": "月度预算上限", "step03": "步骤 03", "step03Label": "优化目标", "uc_all": "全能综合", "uc_coding": "编程与应用开发", "uc_writing": "写作与文档", "uc_research": "深度研究检索", "uc_design": "图像与品牌设计", "uc_video": "视频与音频创作", "uc_automation": "自动化工作流与智能体", "b_0": "零花费（仅免费版）", "b_25": "精简个人组合", "b_60": "专业创作者组合", "b_999": "不限预算（顶配）", "b_any": "不限", "b_0_short": "$0 仅免费", "b_999_short": "不限预算", "p_value": "极致性价比", "p_quality": "最高输出质量", "p_speed": "最快交付效率", "p_privacy": "数据隐私 / 可自托管", "outTag": "智能计算结果 · 3工具组合", "estTotal": "预计月度总计", "annualSave": "年省金额", "billMoShort": "按月", "billYrShort": "按年", "role0": "核心引擎", "role1": "垂直专精", "role2": "效率倍增", "watchout": "注意事项", "visit": "访问", "inspect": "详情", "freeWord": "免费", "freeTierWord": "免费版", "openFreeWord": "开源 / 免费", "perMo": "/月", "perYr": "/年", "matcherFootTip": "点击任意工具卡片，查看官方价格验证日志与隐藏限制。", "inspectAll34": "查看全部 34 款工具雷达 →", "radarTitle": "实时 AI 价格雷达", "radarSub": "汇总 34 款主流 AI 的官方定价、隐藏限额及每 6 小时自动校验状态。", "radarSearchPh": "搜索工具、厂商... (/)", "sortScore": "排序: Vettar 评分", "sortPriceAsc": "排序: 价格从低到高", "sortPriceDesc": "排序: 价格从高到低", "sortName": "排序: 名称", "billingMonthly": "计费: 按月", "billingAnnual": "计费: 按年折算", "pill_all": "全部 (34)", "pill_chat": "对话 (7)", "pill_code": "编程 (7)", "pill_image": "图像 (5)", "pill_video": "视频 (5)", "pill_audio": "音频 (4)", "pill_auto": "自动化 (6)", "cat_chat": "对话与推理", "cat_code": "编程与智能体", "cat_image": "图像与设计", "cat_video": "视频与动画", "cat_audio": "音频与语音", "cat_auto": "自动化与文档", "freeOnlyOff": "仅看免费版: 关", "freeOnlyOn": "仅看免费版: 开", "thPlatform": "平台", "thCategory": "分类", "thEntryPaid": "付费起步价", "thFreeTier": "免费版", "thTelemetry": "监测状态", "thScore": "评分", "thAction": "操作", "yesBadge": "支持", "paidOnlyBadge": "仅付费", "openBtn": "打开 ↗", "emptyRadar": "没有符合当前筛选条件的工具。", "apiTitle": "实时 LLM API Token 价格表", "apiSub": "直接从 OpenRouter 公开模型库实时拉取每百万 Token 单价与上下文长度。", "apiSearchPh": "搜索模型 ID...", "apiSortFeatured": "排序: 主流旗舰", "apiSortInput": "排序: 输入最低", "apiSortContext": "排序: 上下文最大", "apiRefresh": "刷新数据", "apiLoading": "正在获取实时模型价格...", "apiLiveMsg": "实时连接 — 已加载 {n} 个模型。", "apiFallbackMsg": "离线快照（{n} 个旗舰模型）。", "thModel": "模型名称", "thContext": "上下文", "thInput1M": "输入 / 1M", "thOutput1M": "输出 / 1M", "thProviderId": "模型 ID", "emptyApi": "未找到匹配的 API 模型。", "footerTagline": "独立 AI 组合匹配与实时价格监测工具。", "footerDisclaimer": "与所列厂商无官方隶属关系。", "footMethod": "验证方法", "footFtc": "联盟披露", "footPrivacy": "隐私政策 (零 Cookie)", "drawerTitle": "价格遥测详情", "vettarScore": "Vettar 评分", "billingStruct": "已验证定价结构", "lblMonthlyEntry": "按月起步价", "lblAnnualEquiv": "按年折合月费", "lblFreeTier": "免费版", "valAvailable": "提供", "valNone": "无", "lblTiers": "主要档位", "lblPrivacy": "隐私策略", "hiddenLimits": "隐藏限制 / 避坑提示", "receiptTitle": "自动巡检回执 (技术日志)", "lblEndpoint": "官方定价页", "lblHttpStatus": "HTTP 状态", "lblLatency": "响应延迟", "lblDigest": "SHA-256 指纹", "lblLastVerified": "最近校验", "lblPriceDrift": "价格变动", "driftDetected": "检测到变动 — 请核对官网", "driftNone": "无变动", "btnOpenOfficial": "访问官方网站 ↗", "btnVerifyPricing": "核对官方定价页 ↗", "ftcActiveNote": "包含合作伙伴链接 · 无额外费用。", "closeBtn": "关闭", "statSnapSuffix": "快照", "modal_methodology_title": "验证方法说明", "modal_methodology_body": "<p>GitHub Actions 机器人每 6 小时自动巡检 34 个官方定价页，推荐完全基于算法且不受佣金影响。</p>", "modal_ftc_title": "联盟链接披露", "modal_ftc_body": "<p>部分外链可能包含推广链接，<strong>不会向您收取任何额外费用</strong>。</p>", "modal_privacy_title": "隐私政策", "modal_privacy_body": "<p>无需注册，零追踪 Cookie，偏好仅保存于本地浏览器。</p>", "alertBtn": "提醒", "alertModalTitle": "实时价格变动提醒", "alertModalSub": "可单独手动开启或关闭每项提醒", "alertAllowPerm": "允许权限", "alertSubTitle": "34款 AI 订阅价格变动", "alertSubDesc": "检测到官方套餐变动 (DRIFT) 时立即推送提醒。", "alertApiTitle": "LLM API Token 价格变动", "alertApiDesc": "OpenRouter 主流旗舰模型单价变动时提醒。", "alertFxTitle": "实时汇率波动", "alertFxDescTpl": "USD/{c} 汇率波动超过设定阈值时提醒。", "alertFxSens": "波动阈值", "alertInterval": "后台检测间隔", "int15": "15分", "int30": "30分", "int60": "1小时", "alertTestBtn": "发送测试通知", "alertCheckNowBtn": "立即检测", "alertStatusActive": "Android 后台监测已开启", "alertStatusOff": "后台提醒已全部关闭", "alertStatusNeedPerm": "需要授予通知权限", "alertStatusWeb": "网页模式（后台推送需安装 APK）", "alertStatusWebDesc": "开关设置已保存，在 Vettar APK 应用中自动运行后台提醒。", "alertLastCheck": "上次检测: {t}", "alertNotCheckedYet": "已安排定时后台检测", "alertTestSent": "已发送测试通知！", "alertCheckStarted": "正在检测订阅、API 与汇率变动...", "alertWebPermDenied": "浏览器通知权限已被禁止。"}, "es": {"pageTitle": "Vettar — Selector de Stack IA y Radar de Precios", "tabMatcher": "Selector Stack", "tabRadar": "Radar (34)", "tabApi": "Feed API", "tabMatcherMob": "Selector", "tabRadarMob": "Radar (34)", "tabApiMob": "API", "syncBtn": "Sinc", "syncScanning": "Escaneando...", "syncDone": "Listo", "themeLight": "Claro", "themeDark": "Oscuro", "statTools": "Apps", "statEmbedded": "Base", "heroBadge": "Sin Patrocinios", "heroTitle": "Calibra tu stack de IA verificado en 3 clics.", "heroSub": "Elige tu flujo, presupuesto mensual y prioridad para calcular la combinación óptima de 3 herramientas entre 34 plataformas.", "step01": "PASO 01", "step01Label": "Flujo Principal", "step02": "PASO 02", "step02Label": "Presupuesto Mensual", "step03": "PASO 03", "step03Label": "Prioridad", "uc_all": "Todoterreno", "uc_coding": "Código y Apps", "uc_writing": "Escritura y Docs", "uc_research": "Investigación", "uc_design": "Imagen y Marca", "uc_video": "Video y Audio", "uc_automation": "Automatización y Agentes", "b_0": "Costo Cero (Solo Gratis)", "b_25": "Stack Solo Ligero", "b_60": "Stack Pro Creador", "b_999": "Sin Límite (Lo Mejor)", "b_any": "Libre", "b_0_short": "$0 Solo Gratis", "b_999_short": "Sin Límite", "p_value": "Mejor Relación Calidad-Precio", "p_quality": "Máxima Calidad de Salida", "p_speed": "Máxima Velocidad", "p_privacy": "Privacidad / Autoalojable", "outTag": "Combinación Recomendada de 3 Apps", "estTotal": "Total Estimado", "annualSave": "Ahorro Anual", "billMoShort": "MES", "billYrShort": "AÑO", "role0": "Motor Principal", "role1": "Especialista", "role2": "Multiplicador", "watchout": "Ojo", "visit": "Abrir", "inspect": "Detalles", "freeWord": "Gratis", "freeTierWord": "Plan Gratis", "openFreeWord": "Abierto / Gratis", "perMo": "/mes", "perYr": "/año", "matcherFootTip": "Haz clic en cualquier tarjeta para ver telemetría oficial y límites ocultos.", "inspectAll34": "Ver las 34 herramientas →", "radarTitle": "Radar de Precios de IA en Vivo", "radarSub": "Tarifas oficiales, límites ocultos y verificación HTTP automática en 34 plataformas.", "radarSearchPh": "Filtrar apps, creadores... (/)", "sortScore": "Orden: Puntuación Vettar", "sortPriceAsc": "Orden: Menor Precio", "sortPriceDesc": "Orden: Mayor Precio", "sortName": "Orden: Nombre", "billingMonthly": "Pago: Mensual", "billingAnnual": "Pago: Anual", "pill_all": "Todas (34)", "pill_chat": "Chat (7)", "pill_code": "Código (7)", "pill_image": "Imagen (5)", "pill_video": "Video (5)", "pill_audio": "Audio (4)", "pill_auto": "Automatización (6)", "cat_chat": "Chat y Razonamiento", "cat_code": "Código y Agentes", "cat_image": "Imagen y Diseño", "cat_video": "Video y Movimiento", "cat_audio": "Audio y Voz", "cat_auto": "Automatización y Docs", "freeOnlyOff": "Solo Gratis: No", "freeOnlyOn": "Solo Gratis: Sí", "thPlatform": "Plataforma", "thCategory": "Categoría", "thEntryPaid": "Plan Pago", "thFreeTier": "Gratis", "thTelemetry": "Estado", "thScore": "Nota", "thAction": "Acción", "yesBadge": "Sí", "paidOnlyBadge": "Solo Pago", "openBtn": "Abrir ↗", "emptyRadar": "Ninguna herramienta coincide.", "apiTitle": "Precios de Tokens LLM API en Vivo", "apiSub": "Tarifas en tiempo real por 1M de tokens desde OpenRouter.", "apiSearchPh": "Filtrar ID de modelo...", "apiSortFeatured": "Orden: Destacados", "apiSortInput": "Orden: Entrada Más Barata", "apiSortContext": "Orden: Mayor Contexto", "apiRefresh": "Actualizar", "apiLoading": "Consultando OpenRouter...", "apiLiveMsg": "En vivo — {n} modelos cargados desde OpenRouter.", "apiFallbackMsg": "Captura sin conexión ({n} modelos).", "thModel": "Modelo", "thContext": "Contexto", "thInput1M": "Entrada / 1M", "thOutput1M": "Salida / 1M", "thProviderId": "ID Proveedor", "emptyApi": "No hay modelos API que coincidan.", "footerTagline": "Selector Independiente de IA y Telemetría.", "footerDisclaimer": "Sin afiliación oficial con proveedores listados.", "footMethod": "Metodología", "footFtc": "Aviso Afiliados", "footPrivacy": "Privacidad (0 Cookies)", "drawerTitle": "Inspector de Telemetría", "vettarScore": "Nota Vettar", "billingStruct": "Estructura de Tarifas", "lblMonthlyEntry": "Entrada Mensual", "lblAnnualEquiv": "Equiv. Anual", "lblFreeTier": "Plan Gratuito", "valAvailable": "Disponible", "valNone": "Ninguno", "lblTiers": "Planes", "lblPrivacy": "Privacidad", "hiddenLimits": "Límites Ocultos / Detalles", "receiptTitle": "Recibo Técnico de Telemetría", "lblEndpoint": "Página Oficial", "lblHttpStatus": "Estado HTTP", "lblLatency": "Latencia", "lblDigest": "Hash SHA-256", "lblLastVerified": "Última Revisión", "lblPriceDrift": "Cambio de Precio", "driftDetected": "Detectado — Revisar Web Oficial", "driftNone": "Ninguno", "btnOpenOfficial": "Abrir Sitio Oficial ↗", "btnVerifyPricing": "Verificar Página de Precios ↗", "ftcActiveNote": "Enlace de socio activo · Sin costo extra.", "closeBtn": "Cerrar", "statSnapSuffix": "Captura", "modal_methodology_title": "Metodología", "modal_methodology_body": "<p>Un bot revisa las 34 páginas oficiales cada 6 horas. El ranking es 100% matemático.</p>", "modal_ftc_title": "Divulgación FTC", "modal_ftc_body": "<p>Algunos enlaces pueden ser de afiliado <strong>sin costo adicional para ti</strong>.</p>", "modal_privacy_title": "Privacidad", "modal_privacy_body": "<p>Sin registro ni cookies de rastreo.</p>", "alertBtn": "Alertas", "alertModalTitle": "Alertas de Precio en Vivo", "alertModalSub": "Activa o desactiva cada alerta manualmente", "alertAllowPerm": "Permitir", "alertSubTitle": "Precios de 34 Suscripciones IA", "alertSubDesc": "Avisa cuando se detectan cambios oficiales (DRIFT).", "alertApiTitle": "Tarifas de Tokens LLM API", "alertApiDesc": "Avisa cuando cambian precios de modelos en OpenRouter.", "alertFxTitle": "Tipo de Cambio en Vivo (FX)", "alertFxDescTpl": "Avisa cuando USD/{c} supera el umbral configurado.", "alertFxSens": "Umbral FX", "alertInterval": "Intervalo", "int15": "15m", "int30": "30m", "int60": "1h", "alertTestBtn": "Enviar Prueba", "alertCheckNowBtn": "Revisar Ahora", "alertStatusActive": "Monitor Android Activo", "alertStatusOff": "Todas las Alertas Pausadas", "alertStatusNeedPerm": "Permiso de Notificación Requerido", "alertStatusWeb": "Modo Web (Fondo solo en APK)", "alertStatusWebDesc": "Ajustes guardados; usa el APK de Vettar para alertas en segundo plano.", "alertLastCheck": "Última revisión: {t}", "alertNotCheckedYet": "Monitoreo programado", "alertTestSent": "¡Alerta de prueba enviada!", "alertCheckStarted": "Revisando precios y tipos de cambio...", "alertWebPermDenied": "Notificaciones del navegador bloqueadas."}, "de": {"pageTitle": "Vettar — Verifizierter KI-Stack-Matcher & Preisradar", "tabMatcher": "Stack-Matcher", "tabRadar": "Preisradar (34)", "tabApi": "Live-API", "tabMatcherMob": "Matcher", "tabRadarMob": "Radar (34)", "tabApiMob": "API", "syncBtn": "Sync", "syncScanning": "Scannt...", "syncDone": "OK", "themeLight": "Hell", "themeDark": "Dunkel", "statTools": "Tools", "statEmbedded": "Basis", "heroBadge": "Keine gesponserten Rankings", "heroTitle": "Kalibriere deinen KI-Stack in 3 Klicks.", "heroSub": "Wähle Workflow, Monatsbudget und Priorität für die optimale 3-Tool-Kombination aus 34 Plattformen.", "step01": "SCHRITT 01", "step01Label": "Haupt-Workflow", "step02": "SCHRITT 02", "step02Label": "Monatsbudget", "step03": "SCHRITT 03", "step03Label": "Priorität", "uc_all": "Allrounder", "uc_coding": "Coding & Apps", "uc_writing": "Schreiben & Docs", "uc_research": "Deep Research", "uc_design": "Bild & Branding", "uc_video": "Video & Audio", "uc_automation": "Automatisierung & Agenten", "b_0": "Null Kosten (Nur Gratis)", "b_25": "Schlanker Solo-Stack", "b_60": "Pro-Builder-Stack", "b_999": "Unbegrenzt (Best-in-Class)", "b_any": "Offen", "b_0_short": "$0 Nur Gratis", "b_999_short": "Unbegrenzt", "p_value": "Bestes Preis-Leistungs-Verhältnis", "p_quality": "Maximale Ausgabequalität", "p_speed": "Schnellster Workflow", "p_privacy": "Datenschutz / Self-Hosting", "outTag": "Empfohlene 3-Tool-Kombination", "estTotal": "Geschätzte Summe", "annualSave": "Jährliche Ersparnis", "billMoShort": "MTL", "billYrShort": "JÄHRL", "role0": "Kern-Engine", "role1": "Spezialist", "role2": "Multiplikator", "watchout": "Hinweis", "visit": "Öffnen", "inspect": "Details", "freeWord": "Gratis", "freeTierWord": "Gratis-Tarif", "openFreeWord": "Open / Gratis", "perMo": "/Mt.", "perYr": "/Jahr", "matcherFootTip": "Klicke auf eine Karte für verifizierte Preisdaten und versteckte Limits.", "inspectAll34": "Alle 34 Tools ansehen →", "radarTitle": "Live-KI-Preisradar", "radarSub": "Offizielle Tarife, versteckte Limits und automatische HTTP-Prüfung für 34 führende KI-Tools.", "radarSearchPh": "Tools, Anbieter filtern... (/)", "sortScore": "Sortierung: Vettar-Score", "sortPriceAsc": "Sortierung: Preis aufsteigend", "sortPriceDesc": "Sortierung: Preis absteigend", "sortName": "Sortierung: Name", "billingMonthly": "Abrechnung: Monatlich", "billingAnnual": "Abrechnung: Jährlich", "pill_all": "Alle (34)", "pill_chat": "Chat (7)", "pill_code": "Coding (7)", "pill_image": "Bild (5)", "pill_video": "Video (5)", "pill_audio": "Audio (4)", "pill_auto": "Automation (6)", "cat_chat": "Chat & Reasoning", "cat_code": "Coding & Agenten", "cat_image": "Bild & Design", "cat_video": "Video & Motion", "cat_audio": "Audio & Sprache", "cat_auto": "Automation & Docs", "freeOnlyOff": "Nur Gratis: Aus", "freeOnlyOn": "Nur Gratis: An", "thPlatform": "Plattform", "thCategory": "Kategorie", "thEntryPaid": "Einstieg", "thFreeTier": "Gratis", "thTelemetry": "Status", "thScore": "Score", "thAction": "Aktion", "yesBadge": "Ja", "paidOnlyBadge": "Nur Abo", "openBtn": "Öffnen ↗", "emptyRadar": "Keine Tools gefunden.", "apiTitle": "Live-LLM-API-Tokenpreise", "apiSub": "Aktuelle Preise pro 1M Tokens direkt aus OpenRouter.", "apiSearchPh": "Modell-ID filtern...", "apiSortFeatured": "Sortierung: Flaggschiffe", "apiSortInput": "Sortierung: Günstigster Input", "apiSortContext": "Sortierung: Größter Kontext", "apiRefresh": "Aktualisieren", "apiLoading": "Lade Live-Preise...", "apiLiveMsg": "Live — {n} Modelle von OpenRouter geladen.", "apiFallbackMsg": "Offline-Snapshot ({n} Modelle).", "thModel": "Modell", "thContext": "Kontext", "thInput1M": "Input / 1M", "thOutput1M": "Output / 1M", "thProviderId": "Anbieter-ID", "emptyApi": "Keine Modelle gefunden.", "footerTagline": "Unabhängiger KI-Stack-Matcher & Preisradar.", "footerDisclaimer": "Keine Partnerschaft mit gelisteten Anbietern.", "footMethod": "Methodik", "footFtc": "Affiliate-Hinweis", "footPrivacy": "Datenschutz (0 Cookies)", "drawerTitle": "Telemetrie-Inspektor", "vettarScore": "Vettar-Score", "billingStruct": "Verifizierte Tarifstruktur", "lblMonthlyEntry": "Monatlicher Einstieg", "lblAnnualEquiv": "Jahresabo (mtl.)", "lblFreeTier": "Gratis-Tarif", "valAvailable": "Verfügbar", "valNone": "Keiner", "lblTiers": "Tarife", "lblPrivacy": "Datenschutz", "hiddenLimits": "Versteckte Limits / Hinweis", "receiptTitle": "Technischer Prüfbeleg", "lblEndpoint": "Preisseite", "lblHttpStatus": "HTTP-Status", "lblLatency": "Latenz", "lblDigest": "SHA-256-Hash", "lblLastVerified": "Zuletzt geprüft", "lblPriceDrift": "Preisänderung", "driftDetected": "Erkannt — Offizielle Seite prüfen", "driftNone": "Keine", "btnOpenOfficial": "Offizielle Seite öffnen ↗", "btnVerifyPricing": "Preisseite direkt prüfen ↗", "ftcActiveNote": "Partnerlink aktiv · Keine Mehrkosten.", "closeBtn": "Schließen", "statSnapSuffix": "Snapshot", "modal_methodology_title": "Prüfmethodik", "modal_methodology_body": "<p>Ein Bot prüft alle 6 Stunden 34 offizielle Preisseiten. Rankings sind rein mathematisch.</p>", "modal_ftc_title": "Affiliate-Hinweis", "modal_ftc_body": "<p>Einzelne Links können Partnerlinks sein — <strong>ohne Zusatzkosten für dich</strong>.</p>", "modal_privacy_title": "Datenschutz", "modal_privacy_body": "<p>Kein Konto, keine Tracking-Cookies.</p>", "alertBtn": "Alarme", "alertModalTitle": "Live-Preisalarme", "alertModalSub": "Jeden Alarm einzeln ein- oder ausschalten", "alertAllowPerm": "Erlauben", "alertSubTitle": "34 KI-Abo-Preise", "alertSubDesc": "Benachrichtigt bei erkannten Tarifänderungen (DRIFT).", "alertApiTitle": "LLM-API-Tokenpreise", "alertApiDesc": "Benachrichtigt bei Preisänderungen führender OpenRouter-Modelle.", "alertFxTitle": "Live-Wechselkurs (FX)", "alertFxDescTpl": "Benachrichtigt, wenn USD/{c} die Schwelle überschreitet.", "alertFxSens": "FX-Schwelle", "alertInterval": "Prüfintervall", "int15": "15m", "int30": "30m", "int60": "1h", "alertTestBtn": "Test-Alarm senden", "alertCheckNowBtn": "Jetzt prüfen", "alertStatusActive": "Android-Hintergrund aktiv", "alertStatusOff": "Alle Alarme pausiert", "alertStatusNeedPerm": "Benachrichtigungsrecht nötig", "alertStatusWeb": "Web-Modus (Hintergrund nur in APK)", "alertStatusWebDesc": "Einstellungen gespeichert; installiere die APK für Hintergrund-Alarme.", "alertLastCheck": "Letzte Prüfung: {t}", "alertNotCheckedYet": "Automatische Prüfung geplant", "alertTestSent": "Test-Alarm gesendet!", "alertCheckStarted": "Prüfe Abos, API & Wechselkurse...", "alertWebPermDenied": "Browser-Benachrichtigungen sind blockiert."}};
+    const I18N = {"en": {"pageTitle": "Vettar — Verified AI Stack Matcher & Live Pricing Telemetry", "tabMatcher": "Stack Matcher", "tabRadar": "Pricing Radar (34)", "tabApi": "Live API Feed", "tabMatcherMob": "Matcher", "tabRadarMob": "Radar (34)", "tabApiMob": "API Feed", "syncBtn": "Sync", "syncScanning": "Scanning...", "syncDone": "Synced", "themeLight": "Light", "themeDark": "Dark", "statTools": "Tools", "statEmbedded": "Baseline", "heroBadge": "Zero-Sponsored Rankings", "heroTitle": "Calibrate your verified AI stack in 3 clicks.", "heroSub": "Select your workflow, monthly budget, and priority to compute a lean 3-tool combination from 34 tracked platforms.", "step01": "STEP 01", "step01Label": "Primary Workflow", "step02": "STEP 02", "step02Label": "Monthly Budget", "step03": "STEP 03", "step03Label": "Optimization Target", "uc_all": "All-Rounder", "uc_coding": "Coding & Apps", "uc_writing": "Writing & Docs", "uc_research": "Deep Research", "uc_design": "Image & Brand", "uc_video": "Video & Audio", "uc_automation": "Workflow Automation & Agents", "b_0": "Zero Spend (Free Tiers Only)", "b_25": "Lean Solo Stack", "b_60": "Pro Builder Stack", "b_999": "Unconstrained Best-in-Class", "b_any": "Any", "b_0_short": "$0 Free Only", "b_999_short": "Unconstrained", "p_value": "Max Performance per Dollar", "p_quality": "Absolute Output Quality", "p_speed": "Fastest Shipping & Workflow", "p_privacy": "Data Privacy / Self-Hostable", "outTag": "Recommended 3-Tool Combination", "estTotal": "Estimated Total", "annualSave": "Annual Savings", "billMoShort": "MO", "billYrShort": "YR", "role0": "Core Engine", "role1": "Specialist", "role2": "Force Multiplier", "watchout": "Watchout", "visit": "Visit", "inspect": "Inspect", "freeWord": "Free", "freeTierWord": "Free Tier", "openFreeWord": "Open / Free", "perMo": "/mo", "perYr": "/yr", "matcherFootTip": "Click any tool card to inspect its verified pricing & hidden limits.", "inspectAll34": "Inspect all 34 tools →", "radarTitle": "Live AI Pricing Radar", "radarSub": "Official billing tiers, hidden rate limits, and automated HTTP verification across 34 major AI tools.", "radarSearchPh": "Filter tools, makers... (/)", "sortScore": "Sort: Vettar Score", "sortPriceAsc": "Sort: Price (Low → High)", "sortPriceDesc": "Sort: Price (High → Low)", "sortName": "Sort: Name (A → Z)", "billingMonthly": "Billing: Monthly", "billingAnnual": "Billing: Annual", "pill_all": "All (34)", "pill_chat": "Chat (7)", "pill_code": "Coding (7)", "pill_image": "Image (5)", "pill_video": "Video (5)", "pill_audio": "Audio (4)", "pill_auto": "Automation (6)", "cat_chat": "Chat & Reasoning", "cat_code": "Coding & Agents", "cat_image": "Image & Design", "cat_video": "Video & Motion", "cat_audio": "Audio & Voice", "cat_auto": "Automation & Docs", "freeOnlyOff": "Free Tier Only: Off", "freeOnlyOn": "Free Tier Only: On", "thPlatform": "Platform", "thCategory": "Category", "thEntryPaid": "Entry Paid", "thFreeTier": "Free Tier", "thTelemetry": "Status", "thScore": "Score", "thAction": "Action", "yesBadge": "Yes", "paidOnlyBadge": "Paid Only", "openBtn": "Open ↗", "emptyRadar": "No tools match your current filter.", "apiTitle": "Live LLM API Token Feed", "apiSub": "Real-time per-1M input/output token pricing and context lengths fetched directly from OpenRouter.", "apiSearchPh": "Filter model ID (claude, gpt, gemini)...", "apiSortFeatured": "Sort: Featured Flagships", "apiSortInput": "Sort: Cheapest Input / 1M", "apiSortContext": "Sort: Largest Context", "apiRefresh": "Refresh Live", "apiLoading": "Fetching live model pricing from OpenRouter...", "apiLiveMsg": "Live — Loaded {n} models from OpenRouter API.", "apiFallbackMsg": "Offline snapshot ({n} flagship models). Click Refresh Live on open network.", "thModel": "Model", "thContext": "Context", "thInput1M": "Input / 1M", "thOutput1M": "Output / 1M", "thProviderId": "Provider ID", "emptyApi": "No API models match your query.", "footerTagline": "Independent AI Stack Matcher & Pricing Telemetry.", "footerDisclaimer": "Not affiliated with listed vendors.", "footMethod": "Methodology", "footFtc": "FTC Disclosure", "footPrivacy": "Privacy (Zero Cookies)", "drawerTitle": "Telemetry Inspector", "vettarScore": "Vettar Score", "billingStruct": "Verified Billing Structure", "lblMonthlyEntry": "Monthly Entry", "lblAnnualEquiv": "Annual Equiv.", "lblFreeTier": "Free Tier", "valAvailable": "Available", "valNone": "None", "lblTiers": "Tiers", "lblPrivacy": "Privacy", "hiddenLimits": "Hidden Limits / Watchout", "receiptTitle": "Automated Receipt Telemetry (Technical)", "lblEndpoint": "Endpoint", "lblHttpStatus": "HTTP Status", "lblLatency": "Latency", "lblDigest": "SHA-256 Digest", "lblLastVerified": "Last Verified", "lblPriceDrift": "Price Drift", "driftDetected": "Detected — Review Official Page", "driftNone": "None", "btnOpenOfficial": "Open Official Site ↗", "btnVerifyPricing": "Verify Official Pricing Page ↗", "ftcActiveNote": "Partner link active · Zero extra cost to you.", "closeBtn": "Close", "statSnapSuffix": "Snapshot", "modal_methodology_title": "Verification Methodology", "modal_methodology_body": "<p><strong>1. Automated 6-Hour Telemetry:</strong> A GitHub Actions bot scans all 34 official vendor pricing URLs every 6 hours, recording HTTP status, response latency, and a SHA-256 fingerprint of detected tiers.</p><p><strong>2. Price Drift Detection:</strong> When a vendor changes its public pricing numbers, Vettar flags a <em>Price Drift</em> alert.</p><p><strong>3. Live API Token Feed:</strong> Model token rates are fetched directly by your browser from OpenRouter.</p><p><strong>4. Editorial Independence:</strong> Stack matching scores are purely mathematical. Partner links never alter ranking.</p>", "modal_ftc_title": "FTC Affiliate Disclosure", "modal_ftc_body": "<p>Vettar is 100% free with zero ads. Some outbound links may be partner links to keep the telemetry bot running at <strong>no additional cost to you</strong>.</p>", "modal_privacy_title": "Privacy Policy (Zero Cookies)", "modal_privacy_body": "<p>Vettar requires no account, sets zero tracking cookies, and never sells personal data. Theme and language preferences stay strictly in your browser.</p>", "alertBtn": "Alerts", "alertModalTitle": "Live Price Alerts", "alertModalSub": "Toggle each alert ON/OFF independently", "alertAllowPerm": "Allow", "alertSubTitle": "34 AI Subscription Pricing", "alertSubDesc": "Notify when official plan changes (DRIFT) are detected.", "alertApiTitle": "LLM API Token Pricing", "alertApiDesc": "Notify when flagship OpenRouter 1M token rates change.", "alertFxTitle": "Live Exchange Rate (FX)", "alertFxDescTpl": "Notify when USD/{c} moves beyond threshold.", "alertFxSens": "Trigger Threshold", "alertInterval": "Check Interval", "int15": "15m", "int30": "30m", "int60": "1h", "alertTestBtn": "Send Test Alert", "alertCheckNowBtn": "Check Now", "alertStatusActive": "Android Background Active", "alertStatusOff": "All Background Alerts Paused", "alertStatusNeedPerm": "Notification Permission Needed", "alertStatusWeb": "Web Mode (APK Required for Background)", "alertStatusWebDesc": "Settings are saved; install the Android APK for background alerts.", "alertLastCheck": "Last check: {t}", "alertNotCheckedYet": "Monitoring scheduled automatically", "alertTestSent": "Test alert sent!", "alertCheckStarted": "Checking subscriptions, API & FX rates now...", "alertWebPermDenied": "Browser notification permission is blocked.", "alertBatteryAllow": "Unrestrict", "alertBatteryNeedTitle": "Battery Optimization Active", "alertBatteryNeedDesc": "Exempt Vettar from battery limits so background alerts arrive even when closed.", "alertBatteryOkTitle": "Unrestricted Background Active", "alertBatteryOkDesc": "Background alerts stay alive even when the app is closed or after reboot.", "alertHistoryTitle": "Recent Detected Changes", "alertClearHist": "Clear", "alertHistoryEmpty": "No price or FX changes recorded yet.", "deltaDrift": "Plan changed", "deltaIn": "In", "deltaOut": "Out"}, "ko": {"pageTitle": "Vettar — 검증된 AI 조합 매칭 & 실시간 가격 레이더", "tabMatcher": "조합 추천", "tabRadar": "가격 레이더 (34)", "tabApi": "API 시세", "tabMatcherMob": "조합 추천", "tabRadarMob": "레이더 (34)", "tabApiMob": "API 시세", "syncBtn": "동기화", "syncScanning": "스캔 중...", "syncDone": "완료", "themeLight": "라이트", "themeDark": "다크", "statTools": "개 AI 검증 중", "statEmbedded": "기준 데이터", "heroBadge": "광고 순위 0%", "heroTitle": "클릭 3번으로 딱 맞는 AI 조합을 찾으세요.", "heroSub": "작업 목적·월 예산·우선순위만 고르면 34개 주요 AI 중 가장 효율적인 3종 조합을 즉시 계산합니다.", "step01": "STEP 01", "step01Label": "주요 작업 목적", "step02": "STEP 02", "step02Label": "월 예산 상한", "step03": "STEP 03", "step03Label": "최적화 기준", "uc_all": "올라운더 (범용)", "uc_coding": "코딩 · 앱 개발", "uc_writing": "글쓰기 · 문서", "uc_research": "심층 리서치", "uc_design": "이미지 · 브랜딩", "uc_video": "영상 · 오디오", "uc_automation": "업무 자동화 · 에이전트", "b_0": "무지출 (무료 플랜 전용)", "b_25": "실속 1인 조합", "b_60": "프로 빌더 조합", "b_999": "예산 무제한 (최상급)", "b_any": "무제한", "b_0_short": "$0 무료 전용", "b_999_short": "예산 무제한", "p_value": "최강 가성비 (달러당 성능)", "p_quality": "압도적 결과물 퀄리티", "p_speed": "가장 빠른 작업 속도", "p_privacy": "보안 · 프라이버시 / 셀프호스팅", "outTag": "맞춤 계산 결과 · 3종 AI 스택", "estTotal": "예상 월 합계", "annualSave": "연간 절약액", "billMoShort": "월간", "billYrShort": "연간", "role0": "핵심 엔진", "role1": "특화 툴", "role2": "효율 증폭", "watchout": "주의 포인트", "visit": "바로가기", "inspect": "상세", "freeWord": "무료", "freeTierWord": "무료 플랜", "openFreeWord": "오픈 / 무료", "perMo": "/월", "perYr": "/년", "matcherFootTip": "카드를 누르면 공식 요금제 검증 영수증과 숨은 사용량 제한을 볼 수 있습니다.", "inspectAll34": "34개 AI 전체 레이더 보기 →", "radarTitle": "실시간 AI 가격 레이더", "radarSub": "주요 AI 34종의 공식 요금제, 숨은 사용량 제한, 6시간 주기 자동 검증 현황을 비교합니다.", "radarSearchPh": "툴 이름, 개발사 검색... (/)", "sortScore": "정렬: Vettar 점수순", "sortPriceAsc": "정렬: 낮은 가격순", "sortPriceDesc": "정렬: 높은 가격순", "sortName": "정렬: 이름순 (A→Z)", "billingMonthly": "결제: 월간", "billingAnnual": "결제: 연간", "pill_all": "전체 (34)", "pill_chat": "채팅 (7)", "pill_code": "코딩 (7)", "pill_image": "이미지 (5)", "pill_video": "영상 (5)", "pill_audio": "오디오 (4)", "pill_auto": "자동화 (6)", "cat_chat": "채팅 · 추론", "cat_code": "코딩 · 에이전트", "cat_image": "이미지 · 디자인", "cat_video": "영상 · 모션", "cat_audio": "오디오 · 음성", "cat_auto": "자동화 · 문서", "freeOnlyOff": "무료 플랜만: 끔", "freeOnlyOn": "무료 플랜만: 켬", "thPlatform": "플랫폼", "thCategory": "카테고리", "thEntryPaid": "유료 시작가", "thFreeTier": "무료 플랜", "thTelemetry": "검증 상태", "thScore": "점수", "thAction": "이동", "yesBadge": "지원", "paidOnlyBadge": "유료 전용", "openBtn": "열기 ↗", "emptyRadar": "조건에 맞는 AI 툴이 없습니다.", "apiTitle": "실시간 LLM API 토큰 시세", "apiSub": "OpenRouter 공개 API에서 100만 토큰당 입력/출력 가격과 컨텍스트 길이를 실시간으로 불러옵니다.", "apiSearchPh": "모델 ID 검색 (claude, gpt, gemini)...", "apiSortFeatured": "정렬: 주요 플래그십", "apiSortInput": "정렬: 입력 최저가순", "apiSortContext": "정렬: 컨텍스트 큰 순", "apiRefresh": "새로고침", "apiLoading": "OpenRouter에서 최신 모델 시세를 불러오는 중...", "apiLiveMsg": "실시간 연결됨 — OpenRouter API에서 {n}개 모델을 불러왔습니다.", "apiFallbackMsg": "오프라인 스냅샷 ({n}개 주요 모델).", "thModel": "모델명", "thContext": "컨텍스트", "thInput1M": "입력 / 1M", "thOutput1M": "출력 / 1M", "thProviderId": "모델 ID", "emptyApi": "일치하는 API 모델이 없습니다.", "footerTagline": "독립 AI 스택 매칭 & 실시간 가격 검증 보드.", "footerDisclaimer": "목록에 있는 기업과 공식 제휴 관계가 아닙니다.", "footMethod": "검증 방법론", "footFtc": "제휴 고지 (FTC)", "footPrivacy": "개인정보 (쿠키 0개)", "drawerTitle": "상세 검증 인스펙터", "vettarScore": "Vettar 점수", "billingStruct": "검증된 요금 구조", "lblMonthlyEntry": "월간 시작가", "lblAnnualEquiv": "연간 월 환산", "lblFreeTier": "무료 플랜", "valAvailable": "제공", "valNone": "없음", "lblTiers": "주요 플랜", "lblPrivacy": "데이터 정책", "hiddenLimits": "숨은 제한 / 주의사항", "receiptTitle": "자동화 봇 검증 영수증 (기술 로그)", "lblEndpoint": "공식 요금 페이지", "lblHttpStatus": "HTTP 응답", "lblLatency": "응답 속도", "lblDigest": "SHA-256 지문", "lblLastVerified": "최근 검증 시각", "lblPriceDrift": "가격 변동 감지", "driftDetected": "변동 감지 — 공식 페이지 확인 필요", "driftNone": "변동 없음", "btnOpenOfficial": "공식 사이트 바로가기 ↗", "btnVerifyPricing": "공식 요금 페이지 직접 확인 ↗", "ftcActiveNote": "파트너 링크 적용 · 추가 비용 없음.", "closeBtn": "닫기", "statSnapSuffix": "스냅샷", "modal_methodology_title": "Vettar 검증 방법론", "modal_methodology_body": "<p><strong>1. 6시간 주기 자동 순찰:</strong> GitHub Actions 봇이 6시간마다 34개 AI 공식 요금 페이지를 점검합니다.</p><p><strong>2. 가격 변동 감지:</strong> 공식 요금 숫자가 바뀌면 즉시 알림을 표시합니다.</p><p><strong>3. 순위 독립성:</strong> 매칭 점수는 수식으로만 계산되며 제휴 링크는 순위에 영향을 주지 않습니다.</p>", "modal_ftc_title": "제휴 링크 투명성 고지 (FTC)", "modal_ftc_body": "<p>Vettar는 광고 없이 무료로 운영됩니다. 일부 이동 버튼에 파트너 링크가 포함될 수 있으나 <strong>사용자에게 추가 비용은 전혀 발생하지 않습니다.</strong></p>", "modal_privacy_title": "개인정보 처리방침 (쿠키 0개)", "modal_privacy_body": "<p>회원가입과 추적 쿠키가 없으며, 테마와 언어 설정만 브라우저 로컬 저장소에 보관됩니다.</p>", "alertBtn": "알림", "alertModalTitle": "실시간 시세 변동 알림", "alertModalSub": "원하는 항목만 개별적으로 ON/OFF 하세요", "alertAllowPerm": "권한 허용", "alertSubTitle": "34개 AI 구독 요금 변동", "alertSubDesc": "공식 요금제 변동(DRIFT)이 감지되면 즉시 알림을 보냅니다.", "alertApiTitle": "LLM API 토큰 시세 변동", "alertApiDesc": "OpenRouter 주요 플래그십 모델의 1M 토큰 단가 변동 시 알림.", "alertFxTitle": "실시간 환율 변동", "alertFxDescTpl": "USD/{c} 환율이 설정한 변동폭 이상 움직일 때 알림.", "alertFxSens": "환율 감지 폭", "alertInterval": "백그라운드 체크 주기", "int15": "15분", "int30": "30분", "int60": "1시간", "alertTestBtn": "테스트 알림 보내기", "alertCheckNowBtn": "지금 시세 체크", "alertStatusActive": "안드로이드 백그라운드 감시 활성", "alertStatusOff": "모든 백그라운드 알림 꺼짐", "alertStatusNeedPerm": "알림 권한 허용이 필요합니다", "alertStatusWeb": "웹 브라우저 모드 (백그라운드 알림은 APK 전용)", "alertStatusWebDesc": "설정은 저장되며, Vettar APK 앱에서 백그라운드 자동 알림이 작동합니다.", "alertLastCheck": "최근 백그라운드 체크: {t}", "alertNotCheckedYet": "설정된 주기로 자동 감시 대기 중", "alertTestSent": "테스트 알림을 보냈습니다!", "alertCheckStarted": "구독 요금 · API · 환율 변동을 지금 확인 중입니다...", "alertWebPermDenied": "브라우저 알림 권한이 차단되어 있습니다.", "alertBatteryAllow": "제한 해제", "alertBatteryNeedTitle": "배터리 절전 제한 해제 권장", "alertBatteryNeedDesc": "앱이 완전히 꺼진 백그라운드 상태에서도 알림이 안 밀리게 배터리 제한을 해제해 주세요.", "alertBatteryOkTitle": "백그라운드 상시 실행 허용됨", "alertBatteryOkDesc": "앱을 닫거나 폰을 재부팅해도 설정된 주기로 시세 변동을 감시합니다.", "alertHistoryTitle": "최근 감지된 시세 변동", "alertClearHist": "기록 비우기", "alertHistoryEmpty": "아직 감지된 가격·환율 변동이 없습니다.", "deltaDrift": "요금표 변경", "deltaIn": "입력", "deltaOut": "출력"}, "ja": {"pageTitle": "Vettar — 検証済みAIスタック診断 & リアルタイム料金レーダー", "tabMatcher": "スタック診断", "tabRadar": "料金レーダー (34)", "tabApi": "API相場", "tabMatcherMob": "診断", "tabRadarMob": "レーダー (34)", "tabApiMob": "API相場", "syncBtn": "同期", "syncScanning": "スキャン中...", "syncDone": "完了", "themeLight": "ライト", "themeDark": "ダーク", "statTools": "ツール監視中", "statEmbedded": "基準データ", "heroBadge": "広告順位0%", "heroTitle": "3クリックで最適なAI構成を診断。", "heroSub": "用途・月額予算・優先条件を選ぶだけで、主要34サービスから無駄のない3ツール構成を即座に算出します。", "step01": "STEP 01", "step01Label": "主な用途", "step02": "STEP 02", "step02Label": "月額予算の上限", "step03": "STEP 03", "step03Label": "重視するポイント", "uc_all": "オールラウンド", "uc_coding": "開発・コーディング", "uc_writing": "執筆・ドキュメント", "uc_research": "リサーチ・調査", "uc_design": "画像・デザイン", "uc_video": "動画・音声生成", "uc_automation": "業務自動化・エージェント", "b_0": "完全無料（無料枠のみ）", "b_25": "ミニマル個人構成", "b_60": "プロ開発・制作構成", "b_999": "予算上限なし（最高峰）", "b_any": "上限なし", "b_0_short": "$0 無料のみ", "b_999_short": "上限なし", "p_value": "コストパフォーマンス重視", "p_quality": "出力品質・精度を最優先", "p_speed": "制作スピード・手軽さ重視", "p_privacy": "プライバシー・セルフホスト", "outTag": "診断結果 · おすすめ3ツール構成", "estTotal": "月額合計目安", "annualSave": "年間節約額", "billMoShort": "月払", "billYrShort": "年払", "role0": "コアエンジン", "role1": "専門ツール", "role2": "効率ブースト", "watchout": "注意点", "visit": "公式へ", "inspect": "詳細", "freeWord": "無料", "freeTierWord": "無料枠", "openFreeWord": "オープン / 無料", "perMo": "/月", "perYr": "/年", "matcherFootTip": "カードをクリックすると公式料金の検証ログと隠れた制限を確認できます。", "inspectAll34": "全34ツールのレーダーを見る →", "radarTitle": "リアルタイムAI料金レーダー", "radarSub": "主要AI 34サービスの公式プラン、隠れた利用制限、6時間ごとの自動検証ログを比較。", "radarSearchPh": "ツール名・開発元で絞込... (/)", "sortScore": "並替: Vettarスコア順", "sortPriceAsc": "並替: 安い順", "sortPriceDesc": "並替: 高い順", "sortName": "並替: 名前順", "billingMonthly": "表示: 月額", "billingAnnual": "表示: 年額換算", "pill_all": "すべて (34)", "pill_chat": "チャット (7)", "pill_code": "開発 (7)", "pill_image": "画像 (5)", "pill_video": "動画 (5)", "pill_audio": "音声 (4)", "pill_auto": "自動化 (6)", "cat_chat": "チャット・推論", "cat_code": "開発・エージェント", "cat_image": "画像・デザイン", "cat_video": "動画・映像", "cat_audio": "音声・音楽", "cat_auto": "自動化・文書", "freeOnlyOff": "無料枠ありのみ: OFF", "freeOnlyOn": "無料枠ありのみ: ON", "thPlatform": "プラットフォーム", "thCategory": "カテゴリ", "thEntryPaid": "有料最安", "thFreeTier": "無料枠", "thTelemetry": "ステータス", "thScore": "スコア", "thAction": "リンク", "yesBadge": "あり", "paidOnlyBadge": "有料のみ", "openBtn": "開く ↗", "emptyRadar": "条件に一致するツールがありません。", "apiTitle": "リアルタイム LLM API トークン相場", "apiSub": "OpenRouter公開レジストリから100万トークンあたりの単価とコンテキスト長をリアルタイム取得。", "apiSearchPh": "モデルIDで検索...", "apiSortFeatured": "並替: 主要フラッグシップ", "apiSortInput": "並替: 入力単価が安い順", "apiSortContext": "並替: コンテキスト長順", "apiRefresh": "最新を取得", "apiLoading": "OpenRouterから最新API相場を取得中...", "apiLiveMsg": "LIVE — OpenRouter APIから{n}モデルを取得しました。", "apiFallbackMsg": "オフラインスナップショット（{n}モデル）。", "thModel": "モデル名", "thContext": "コンテキスト", "thInput1M": "入力 / 1M", "thOutput1M": "出力 / 1M", "thProviderId": "モデルID", "emptyApi": "一致するAPIモデルが見つかりません。", "footerTagline": "独立系AIスタック診断 & リアルタイム料金テレメトリ。", "footerDisclaimer": "掲載企業とは独立して運営されています。", "footMethod": "検証方式", "footFtc": "アフィリエイト開示", "footPrivacy": "プライバシー (Cookie不使用)", "drawerTitle": "テレメトリ検証インスペクタ", "vettarScore": "Vettarスコア", "billingStruct": "検証済み料金プラン", "lblMonthlyEntry": "月額プラン最安", "lblAnnualEquiv": "年額契約の月額換算", "lblFreeTier": "無料プラン", "valAvailable": "あり", "valNone": "なし", "lblTiers": "主なプラン", "lblPrivacy": "データ保護", "hiddenLimits": "注意点・隠れた制限", "receiptTitle": "自動巡回Bot 検証レシート (技術ログ)", "lblEndpoint": "公式料金URL", "lblHttpStatus": "HTTP応答", "lblLatency": "応答時間", "lblDigest": "SHA-256ハッシュ", "lblLastVerified": "最終検証時刻", "lblPriceDrift": "価格変動検知", "driftDetected": "変動検知 — 公式ページをご確認ください", "driftNone": "変動なし", "btnOpenOfficial": "公式サイトを開く ↗", "btnVerifyPricing": "公式料金ページを直接確認 ↗", "ftcActiveNote": "パートナーリンク適用 · 追加費用なし。", "closeBtn": "閉じる", "statSnapSuffix": "スナップショット", "modal_methodology_title": "検証メソッド", "modal_methodology_body": "<p>GitHub Actions上のBotが6時間ごとに34社の公式料金ページを巡回し、中立的な数式でスコアを算出しています。</p>", "modal_ftc_title": "アフィリエイト透明性開示", "modal_ftc_body": "<p>一部リンクにパートナーリンクが含まれる場合がありますが、<strong>追加負担は一切ありません。</strong></p>", "modal_privacy_title": "プライバシーポリシー", "modal_privacy_body": "<p>会員登録不要・Cookie不使用。設定のみブラウザに保存されます。</p>", "alertBtn": "通知", "alertModalTitle": "リアルタイム価格変動通知", "alertModalSub": "項目ごとに手動でON/OFFを切り替えられます", "alertAllowPerm": "許可", "alertSubTitle": "34 AIサブスク料金変動", "alertSubDesc": "公式プランの変更(DRIFT)を検知した際に通知します。", "alertApiTitle": "LLM APIトークン相場変動", "alertApiDesc": "OpenRouter主要モデルの1Mトークン単価変更時に通知します。", "alertFxTitle": "リアルタイム為替変動", "alertFxDescTpl": "USD/{c}が設定幅を超えて動いた際に通知します。", "alertFxSens": "為替しきい値", "alertInterval": "チェック間隔", "int15": "15分", "int30": "30分", "int60": "1時間", "alertTestBtn": "テスト通知を送信", "alertCheckNowBtn": "今すぐチェック", "alertStatusActive": "Androidバックグラウンド監視中", "alertStatusOff": "すべての通知がOFFです", "alertStatusNeedPerm": "通知の許可が必要です", "alertStatusWeb": "Webモード（自動通知はAPK版で利用可能）", "alertStatusWebDesc": "設定は保存されます。APK版でバックグラウンド通知が動作します。", "alertLastCheck": "最終チェック: {t}", "alertNotCheckedYet": "バックグラウンド監視待機中", "alertTestSent": "テスト通知を送信しました！", "alertCheckStarted": "最新データをチェック中...", "alertWebPermDenied": "ブラウザの通知権限がブロックされています。", "alertBatteryAllow": "制限解除", "alertBatteryNeedTitle": "バッテリー制限の解除を推奨", "alertBatteryNeedDesc": "アプリを閉じてもバックグラウンド通知が遅延しないよう最適化を除外してください。", "alertBatteryOkTitle": "バックグラウンド常時実行が有効", "alertBatteryOkDesc": "アプリ終了後や再起動後も自動で価格変動を監視します。", "alertHistoryTitle": "最近検知された価格変動", "alertClearHist": "クリア", "alertHistoryEmpty": "検知された変動履歴はまだありません。", "deltaDrift": "プラン変更", "deltaIn": "入力", "deltaOut": "出力"}, "zh": {"pageTitle": "Vettar — AI 工具组合匹配 & 实时价格雷达", "tabMatcher": "组合匹配", "tabRadar": "价格雷达 (34)", "tabApi": "API 价格", "tabMatcherMob": "匹配", "tabRadarMob": "雷达 (34)", "tabApiMob": "API", "syncBtn": "同步", "syncScanning": "扫描中...", "syncDone": "已同步", "themeLight": "浅色", "themeDark": "深色", "statTools": "款工具监测中", "statEmbedded": "基准数据", "heroBadge": "零赞助排名", "heroTitle": "3次点击，校准你的高性价比 AI 组合。", "heroSub": "选择场景、月度预算与优先级，立即从 34 款主流 AI 中计算最优 3 工具组合。", "step01": "步骤 01", "step01Label": "核心使用场景", "step02": "步骤 02", "step02Label": "月度预算上限", "step03": "步骤 03", "step03Label": "优化目标", "uc_all": "全能综合", "uc_coding": "编程与应用开发", "uc_writing": "写作与文档", "uc_research": "深度研究检索", "uc_design": "图像与品牌设计", "uc_video": "视频与音频创作", "uc_automation": "自动化工作流与智能体", "b_0": "零花费（仅免费版）", "b_25": "精简个人组合", "b_60": "专业创作者组合", "b_999": "不限预算（顶配）", "b_any": "不限", "b_0_short": "$0 仅免费", "b_999_short": "不限预算", "p_value": "极致性价比", "p_quality": "最高输出质量", "p_speed": "最快交付效率", "p_privacy": "数据隐私 / 可自托管", "outTag": "智能计算结果 · 3工具组合", "estTotal": "预计月度总计", "annualSave": "年省金额", "billMoShort": "按月", "billYrShort": "按年", "role0": "核心引擎", "role1": "垂直专精", "role2": "效率倍增", "watchout": "注意事项", "visit": "访问", "inspect": "详情", "freeWord": "免费", "freeTierWord": "免费版", "openFreeWord": "开源 / 免费", "perMo": "/月", "perYr": "/年", "matcherFootTip": "点击任意工具卡片，查看官方价格验证日志与隐藏限制。", "inspectAll34": "查看全部 34 款工具雷达 →", "radarTitle": "实时 AI 价格雷达", "radarSub": "汇总 34 款主流 AI 的官方定价、隐藏限额及每 6 小时自动校验状态。", "radarSearchPh": "搜索工具、厂商... (/)", "sortScore": "排序: Vettar 评分", "sortPriceAsc": "排序: 价格从低到高", "sortPriceDesc": "排序: 价格从高到低", "sortName": "排序: 名称", "billingMonthly": "计费: 按月", "billingAnnual": "计费: 按年折算", "pill_all": "全部 (34)", "pill_chat": "对话 (7)", "pill_code": "编程 (7)", "pill_image": "图像 (5)", "pill_video": "视频 (5)", "pill_audio": "音频 (4)", "pill_auto": "自动化 (6)", "cat_chat": "对话与推理", "cat_code": "编程与智能体", "cat_image": "图像与设计", "cat_video": "视频与动画", "cat_audio": "音频与语音", "cat_auto": "自动化与文档", "freeOnlyOff": "仅看免费版: 关", "freeOnlyOn": "仅看免费版: 开", "thPlatform": "平台", "thCategory": "分类", "thEntryPaid": "付费起步价", "thFreeTier": "免费版", "thTelemetry": "监测状态", "thScore": "评分", "thAction": "操作", "yesBadge": "支持", "paidOnlyBadge": "仅付费", "openBtn": "打开 ↗", "emptyRadar": "没有符合当前筛选条件的工具。", "apiTitle": "实时 LLM API Token 价格表", "apiSub": "直接从 OpenRouter 公开模型库实时拉取每百万 Token 单价与上下文长度。", "apiSearchPh": "搜索模型 ID...", "apiSortFeatured": "排序: 主流旗舰", "apiSortInput": "排序: 输入最低", "apiSortContext": "排序: 上下文最大", "apiRefresh": "刷新数据", "apiLoading": "正在获取实时模型价格...", "apiLiveMsg": "实时连接 — 已加载 {n} 个模型。", "apiFallbackMsg": "离线快照（{n} 个旗舰模型）。", "thModel": "模型名称", "thContext": "上下文", "thInput1M": "输入 / 1M", "thOutput1M": "输出 / 1M", "thProviderId": "模型 ID", "emptyApi": "未找到匹配的 API 模型。", "footerTagline": "独立 AI 组合匹配与实时价格监测工具。", "footerDisclaimer": "与所列厂商无官方隶属关系。", "footMethod": "验证方法", "footFtc": "联盟披露", "footPrivacy": "隐私政策 (零 Cookie)", "drawerTitle": "价格遥测详情", "vettarScore": "Vettar 评分", "billingStruct": "已验证定价结构", "lblMonthlyEntry": "按月起步价", "lblAnnualEquiv": "按年折合月费", "lblFreeTier": "免费版", "valAvailable": "提供", "valNone": "无", "lblTiers": "主要档位", "lblPrivacy": "隐私策略", "hiddenLimits": "隐藏限制 / 避坑提示", "receiptTitle": "自动巡检回执 (技术日志)", "lblEndpoint": "官方定价页", "lblHttpStatus": "HTTP 状态", "lblLatency": "响应延迟", "lblDigest": "SHA-256 指纹", "lblLastVerified": "最近校验", "lblPriceDrift": "价格变动", "driftDetected": "检测到变动 — 请核对官网", "driftNone": "无变动", "btnOpenOfficial": "访问官方网站 ↗", "btnVerifyPricing": "核对官方定价页 ↗", "ftcActiveNote": "包含合作伙伴链接 · 无额外费用。", "closeBtn": "关闭", "statSnapSuffix": "快照", "modal_methodology_title": "验证方法说明", "modal_methodology_body": "<p>GitHub Actions 机器人每 6 小时自动巡检 34 个官方定价页，推荐完全基于算法且不受佣金影响。</p>", "modal_ftc_title": "联盟链接披露", "modal_ftc_body": "<p>部分外链可能包含推广链接，<strong>不会向您收取任何额外费用</strong>。</p>", "modal_privacy_title": "隐私政策", "modal_privacy_body": "<p>无需注册，零追踪 Cookie，偏好仅保存于本地浏览器。</p>", "alertBtn": "提醒", "alertModalTitle": "实时价格变动提醒", "alertModalSub": "可单独手动开启或关闭每项提醒", "alertAllowPerm": "允许权限", "alertSubTitle": "34款 AI 订阅价格变动", "alertSubDesc": "检测到官方套餐变动 (DRIFT) 时立即推送提醒。", "alertApiTitle": "LLM API Token 价格变动", "alertApiDesc": "OpenRouter 主流旗舰模型单价变动时提醒。", "alertFxTitle": "实时汇率波动", "alertFxDescTpl": "USD/{c} 汇率波动超过设定阈值时提醒。", "alertFxSens": "波动阈值", "alertInterval": "后台检测间隔", "int15": "15分", "int30": "30分", "int60": "1小时", "alertTestBtn": "发送测试通知", "alertCheckNowBtn": "立即检测", "alertStatusActive": "Android 后台监测已开启", "alertStatusOff": "后台提醒已全部关闭", "alertStatusNeedPerm": "需要授予通知权限", "alertStatusWeb": "网页模式（后台推送需安装 APK）", "alertStatusWebDesc": "开关设置已保存，在 Vettar APK 应用中自动运行后台提醒。", "alertLastCheck": "上次检测: {t}", "alertNotCheckedYet": "已安排定时后台检测", "alertTestSent": "已发送测试通知！", "alertCheckStarted": "正在检测订阅、API 与汇率变动...", "alertWebPermDenied": "浏览器通知权限已被禁止。", "alertBatteryAllow": "解除限制", "alertBatteryNeedTitle": "建议关闭电池优化限制", "alertBatteryNeedDesc": "允许 Vettar 不受电池限制，确保关闭应用后仍可准时收到后台通知。", "alertBatteryOkTitle": "已允许后台持续运行", "alertBatteryOkDesc": "关闭应用或重启手机后仍会按设定间隔监测价格波动。", "alertHistoryTitle": "近期检测到的变动", "alertClearHist": "清空", "alertHistoryEmpty": "暂未检测到价格或汇率变动。", "deltaDrift": "套餐变更", "deltaIn": "输入", "deltaOut": "输出"}, "es": {"pageTitle": "Vettar — Selector de Stack IA y Radar de Precios", "tabMatcher": "Selector Stack", "tabRadar": "Radar (34)", "tabApi": "Feed API", "tabMatcherMob": "Selector", "tabRadarMob": "Radar (34)", "tabApiMob": "API", "syncBtn": "Sinc", "syncScanning": "Escaneando...", "syncDone": "Listo", "themeLight": "Claro", "themeDark": "Oscuro", "statTools": "Apps", "statEmbedded": "Base", "heroBadge": "Sin Patrocinios", "heroTitle": "Calibra tu stack de IA verificado en 3 clics.", "heroSub": "Elige tu flujo, presupuesto mensual y prioridad para calcular la combinación óptima de 3 herramientas entre 34 plataformas.", "step01": "PASO 01", "step01Label": "Flujo Principal", "step02": "PASO 02", "step02Label": "Presupuesto Mensual", "step03": "PASO 03", "step03Label": "Prioridad", "uc_all": "Todoterreno", "uc_coding": "Código y Apps", "uc_writing": "Escritura y Docs", "uc_research": "Investigación", "uc_design": "Imagen y Marca", "uc_video": "Video y Audio", "uc_automation": "Automatización y Agentes", "b_0": "Costo Cero (Solo Gratis)", "b_25": "Stack Solo Ligero", "b_60": "Stack Pro Creador", "b_999": "Sin Límite (Lo Mejor)", "b_any": "Libre", "b_0_short": "$0 Solo Gratis", "b_999_short": "Sin Límite", "p_value": "Mejor Relación Calidad-Precio", "p_quality": "Máxima Calidad de Salida", "p_speed": "Máxima Velocidad", "p_privacy": "Privacidad / Autoalojable", "outTag": "Combinación Recomendada de 3 Apps", "estTotal": "Total Estimado", "annualSave": "Ahorro Anual", "billMoShort": "MES", "billYrShort": "AÑO", "role0": "Motor Principal", "role1": "Especialista", "role2": "Multiplicador", "watchout": "Ojo", "visit": "Abrir", "inspect": "Detalles", "freeWord": "Gratis", "freeTierWord": "Plan Gratis", "openFreeWord": "Abierto / Gratis", "perMo": "/mes", "perYr": "/año", "matcherFootTip": "Haz clic en cualquier tarjeta para ver telemetría oficial y límites ocultos.", "inspectAll34": "Ver las 34 herramientas →", "radarTitle": "Radar de Precios de IA en Vivo", "radarSub": "Tarifas oficiales, límites ocultos y verificación HTTP automática en 34 plataformas.", "radarSearchPh": "Filtrar apps, creadores... (/)", "sortScore": "Orden: Puntuación Vettar", "sortPriceAsc": "Orden: Menor Precio", "sortPriceDesc": "Orden: Mayor Precio", "sortName": "Orden: Nombre", "billingMonthly": "Pago: Mensual", "billingAnnual": "Pago: Anual", "pill_all": "Todas (34)", "pill_chat": "Chat (7)", "pill_code": "Código (7)", "pill_image": "Imagen (5)", "pill_video": "Video (5)", "pill_audio": "Audio (4)", "pill_auto": "Automatización (6)", "cat_chat": "Chat y Razonamiento", "cat_code": "Código y Agentes", "cat_image": "Imagen y Diseño", "cat_video": "Video y Movimiento", "cat_audio": "Audio y Voz", "cat_auto": "Automatización y Docs", "freeOnlyOff": "Solo Gratis: No", "freeOnlyOn": "Solo Gratis: Sí", "thPlatform": "Plataforma", "thCategory": "Categoría", "thEntryPaid": "Plan Pago", "thFreeTier": "Gratis", "thTelemetry": "Estado", "thScore": "Nota", "thAction": "Acción", "yesBadge": "Sí", "paidOnlyBadge": "Solo Pago", "openBtn": "Abrir ↗", "emptyRadar": "Ninguna herramienta coincide.", "apiTitle": "Precios de Tokens LLM API en Vivo", "apiSub": "Tarifas en tiempo real por 1M de tokens desde OpenRouter.", "apiSearchPh": "Filtrar ID de modelo...", "apiSortFeatured": "Orden: Destacados", "apiSortInput": "Orden: Entrada Más Barata", "apiSortContext": "Orden: Mayor Contexto", "apiRefresh": "Actualizar", "apiLoading": "Consultando OpenRouter...", "apiLiveMsg": "En vivo — {n} modelos cargados desde OpenRouter.", "apiFallbackMsg": "Captura sin conexión ({n} modelos).", "thModel": "Modelo", "thContext": "Contexto", "thInput1M": "Entrada / 1M", "thOutput1M": "Salida / 1M", "thProviderId": "ID Proveedor", "emptyApi": "No hay modelos API que coincidan.", "footerTagline": "Selector Independiente de IA y Telemetría.", "footerDisclaimer": "Sin afiliación oficial con proveedores listados.", "footMethod": "Metodología", "footFtc": "Aviso Afiliados", "footPrivacy": "Privacidad (0 Cookies)", "drawerTitle": "Inspector de Telemetría", "vettarScore": "Nota Vettar", "billingStruct": "Estructura de Tarifas", "lblMonthlyEntry": "Entrada Mensual", "lblAnnualEquiv": "Equiv. Anual", "lblFreeTier": "Plan Gratuito", "valAvailable": "Disponible", "valNone": "Ninguno", "lblTiers": "Planes", "lblPrivacy": "Privacidad", "hiddenLimits": "Límites Ocultos / Detalles", "receiptTitle": "Recibo Técnico de Telemetría", "lblEndpoint": "Página Oficial", "lblHttpStatus": "Estado HTTP", "lblLatency": "Latencia", "lblDigest": "Hash SHA-256", "lblLastVerified": "Última Revisión", "lblPriceDrift": "Cambio de Precio", "driftDetected": "Detectado — Revisar Web Oficial", "driftNone": "Ninguno", "btnOpenOfficial": "Abrir Sitio Oficial ↗", "btnVerifyPricing": "Verificar Página de Precios ↗", "ftcActiveNote": "Enlace de socio activo · Sin costo extra.", "closeBtn": "Cerrar", "statSnapSuffix": "Captura", "modal_methodology_title": "Metodología", "modal_methodology_body": "<p>Un bot revisa las 34 páginas oficiales cada 6 horas. El ranking es 100% matemático.</p>", "modal_ftc_title": "Divulgación FTC", "modal_ftc_body": "<p>Algunos enlaces pueden ser de afiliado <strong>sin costo adicional para ti</strong>.</p>", "modal_privacy_title": "Privacidad", "modal_privacy_body": "<p>Sin registro ni cookies de rastreo.</p>", "alertBtn": "Alertas", "alertModalTitle": "Alertas de Precio en Vivo", "alertModalSub": "Activa o desactiva cada alerta manualmente", "alertAllowPerm": "Permitir", "alertSubTitle": "Precios de 34 Suscripciones IA", "alertSubDesc": "Avisa cuando se detectan cambios oficiales (DRIFT).", "alertApiTitle": "Tarifas de Tokens LLM API", "alertApiDesc": "Avisa cuando cambian precios de modelos en OpenRouter.", "alertFxTitle": "Tipo de Cambio en Vivo (FX)", "alertFxDescTpl": "Avisa cuando USD/{c} supera el umbral configurado.", "alertFxSens": "Umbral FX", "alertInterval": "Intervalo", "int15": "15m", "int30": "30m", "int60": "1h", "alertTestBtn": "Enviar Prueba", "alertCheckNowBtn": "Revisar Ahora", "alertStatusActive": "Monitor Android Activo", "alertStatusOff": "Todas las Alertas Pausadas", "alertStatusNeedPerm": "Permiso de Notificación Requerido", "alertStatusWeb": "Modo Web (Fondo solo en APK)", "alertStatusWebDesc": "Ajustes guardados; usa el APK de Vettar para alertas en segundo plano.", "alertLastCheck": "Última revisión: {t}", "alertNotCheckedYet": "Monitoreo programado", "alertTestSent": "¡Alerta de prueba enviada!", "alertCheckStarted": "Revisando precios y tipos de cambio...", "alertWebPermDenied": "Notificaciones del navegador bloqueadas.", "alertBatteryAllow": "Sin límite", "alertBatteryNeedTitle": "Optimización de batería activa", "alertBatteryNeedDesc": "Excluye Vettar del ahorro de batería para recibir alertas con la app cerrada.", "alertBatteryOkTitle": "Segundo plano sin restricciones", "alertBatteryOkDesc": "Las alertas siguen activas incluso al cerrar la app o reiniciar.", "alertHistoryTitle": "Cambios recientes detectados", "alertClearHist": "Limpiar", "alertHistoryEmpty": "Aún no hay cambios de precio o divisa registrados.", "deltaDrift": "Plan cambiado", "deltaIn": "Ent.", "deltaOut": "Sal."}, "de": {"pageTitle": "Vettar — Verifizierter KI-Stack-Matcher & Preisradar", "tabMatcher": "Stack-Matcher", "tabRadar": "Preisradar (34)", "tabApi": "Live-API", "tabMatcherMob": "Matcher", "tabRadarMob": "Radar (34)", "tabApiMob": "API", "syncBtn": "Sync", "syncScanning": "Scannt...", "syncDone": "OK", "themeLight": "Hell", "themeDark": "Dunkel", "statTools": "Tools", "statEmbedded": "Basis", "heroBadge": "Keine gesponserten Rankings", "heroTitle": "Kalibriere deinen KI-Stack in 3 Klicks.", "heroSub": "Wähle Workflow, Monatsbudget und Priorität für die optimale 3-Tool-Kombination aus 34 Plattformen.", "step01": "SCHRITT 01", "step01Label": "Haupt-Workflow", "step02": "SCHRITT 02", "step02Label": "Monatsbudget", "step03": "SCHRITT 03", "step03Label": "Priorität", "uc_all": "Allrounder", "uc_coding": "Coding & Apps", "uc_writing": "Schreiben & Docs", "uc_research": "Deep Research", "uc_design": "Bild & Branding", "uc_video": "Video & Audio", "uc_automation": "Automatisierung & Agenten", "b_0": "Null Kosten (Nur Gratis)", "b_25": "Schlanker Solo-Stack", "b_60": "Pro-Builder-Stack", "b_999": "Unbegrenzt (Best-in-Class)", "b_any": "Offen", "b_0_short": "$0 Nur Gratis", "b_999_short": "Unbegrenzt", "p_value": "Bestes Preis-Leistungs-Verhältnis", "p_quality": "Maximale Ausgabequalität", "p_speed": "Schnellster Workflow", "p_privacy": "Datenschutz / Self-Hosting", "outTag": "Empfohlene 3-Tool-Kombination", "estTotal": "Geschätzte Summe", "annualSave": "Jährliche Ersparnis", "billMoShort": "MTL", "billYrShort": "JÄHRL", "role0": "Kern-Engine", "role1": "Spezialist", "role2": "Multiplikator", "watchout": "Hinweis", "visit": "Öffnen", "inspect": "Details", "freeWord": "Gratis", "freeTierWord": "Gratis-Tarif", "openFreeWord": "Open / Gratis", "perMo": "/Mt.", "perYr": "/Jahr", "matcherFootTip": "Klicke auf eine Karte für verifizierte Preisdaten und versteckte Limits.", "inspectAll34": "Alle 34 Tools ansehen →", "radarTitle": "Live-KI-Preisradar", "radarSub": "Offizielle Tarife, versteckte Limits und automatische HTTP-Prüfung für 34 führende KI-Tools.", "radarSearchPh": "Tools, Anbieter filtern... (/)", "sortScore": "Sortierung: Vettar-Score", "sortPriceAsc": "Sortierung: Preis aufsteigend", "sortPriceDesc": "Sortierung: Preis absteigend", "sortName": "Sortierung: Name", "billingMonthly": "Abrechnung: Monatlich", "billingAnnual": "Abrechnung: Jährlich", "pill_all": "Alle (34)", "pill_chat": "Chat (7)", "pill_code": "Coding (7)", "pill_image": "Bild (5)", "pill_video": "Video (5)", "pill_audio": "Audio (4)", "pill_auto": "Automation (6)", "cat_chat": "Chat & Reasoning", "cat_code": "Coding & Agenten", "cat_image": "Bild & Design", "cat_video": "Video & Motion", "cat_audio": "Audio & Sprache", "cat_auto": "Automation & Docs", "freeOnlyOff": "Nur Gratis: Aus", "freeOnlyOn": "Nur Gratis: An", "thPlatform": "Plattform", "thCategory": "Kategorie", "thEntryPaid": "Einstieg", "thFreeTier": "Gratis", "thTelemetry": "Status", "thScore": "Score", "thAction": "Aktion", "yesBadge": "Ja", "paidOnlyBadge": "Nur Abo", "openBtn": "Öffnen ↗", "emptyRadar": "Keine Tools gefunden.", "apiTitle": "Live-LLM-API-Tokenpreise", "apiSub": "Aktuelle Preise pro 1M Tokens direkt aus OpenRouter.", "apiSearchPh": "Modell-ID filtern...", "apiSortFeatured": "Sortierung: Flaggschiffe", "apiSortInput": "Sortierung: Günstigster Input", "apiSortContext": "Sortierung: Größter Kontext", "apiRefresh": "Aktualisieren", "apiLoading": "Lade Live-Preise...", "apiLiveMsg": "Live — {n} Modelle von OpenRouter geladen.", "apiFallbackMsg": "Offline-Snapshot ({n} Modelle).", "thModel": "Modell", "thContext": "Kontext", "thInput1M": "Input / 1M", "thOutput1M": "Output / 1M", "thProviderId": "Anbieter-ID", "emptyApi": "Keine Modelle gefunden.", "footerTagline": "Unabhängiger KI-Stack-Matcher & Preisradar.", "footerDisclaimer": "Keine Partnerschaft mit gelisteten Anbietern.", "footMethod": "Methodik", "footFtc": "Affiliate-Hinweis", "footPrivacy": "Datenschutz (0 Cookies)", "drawerTitle": "Telemetrie-Inspektor", "vettarScore": "Vettar-Score", "billingStruct": "Verifizierte Tarifstruktur", "lblMonthlyEntry": "Monatlicher Einstieg", "lblAnnualEquiv": "Jahresabo (mtl.)", "lblFreeTier": "Gratis-Tarif", "valAvailable": "Verfügbar", "valNone": "Keiner", "lblTiers": "Tarife", "lblPrivacy": "Datenschutz", "hiddenLimits": "Versteckte Limits / Hinweis", "receiptTitle": "Technischer Prüfbeleg", "lblEndpoint": "Preisseite", "lblHttpStatus": "HTTP-Status", "lblLatency": "Latenz", "lblDigest": "SHA-256-Hash", "lblLastVerified": "Zuletzt geprüft", "lblPriceDrift": "Preisänderung", "driftDetected": "Erkannt — Offizielle Seite prüfen", "driftNone": "Keine", "btnOpenOfficial": "Offizielle Seite öffnen ↗", "btnVerifyPricing": "Preisseite direkt prüfen ↗", "ftcActiveNote": "Partnerlink aktiv · Keine Mehrkosten.", "closeBtn": "Schließen", "statSnapSuffix": "Snapshot", "modal_methodology_title": "Prüfmethodik", "modal_methodology_body": "<p>Ein Bot prüft alle 6 Stunden 34 offizielle Preisseiten. Rankings sind rein mathematisch.</p>", "modal_ftc_title": "Affiliate-Hinweis", "modal_ftc_body": "<p>Einzelne Links können Partnerlinks sein — <strong>ohne Zusatzkosten für dich</strong>.</p>", "modal_privacy_title": "Datenschutz", "modal_privacy_body": "<p>Kein Konto, keine Tracking-Cookies.</p>", "alertBtn": "Alarme", "alertModalTitle": "Live-Preisalarme", "alertModalSub": "Jeden Alarm einzeln ein- oder ausschalten", "alertAllowPerm": "Erlauben", "alertSubTitle": "34 KI-Abo-Preise", "alertSubDesc": "Benachrichtigt bei erkannten Tarifänderungen (DRIFT).", "alertApiTitle": "LLM-API-Tokenpreise", "alertApiDesc": "Benachrichtigt bei Preisänderungen führender OpenRouter-Modelle.", "alertFxTitle": "Live-Wechselkurs (FX)", "alertFxDescTpl": "Benachrichtigt, wenn USD/{c} die Schwelle überschreitet.", "alertFxSens": "FX-Schwelle", "alertInterval": "Prüfintervall", "int15": "15m", "int30": "30m", "int60": "1h", "alertTestBtn": "Test-Alarm senden", "alertCheckNowBtn": "Jetzt prüfen", "alertStatusActive": "Android-Hintergrund aktiv", "alertStatusOff": "Alle Alarme pausiert", "alertStatusNeedPerm": "Benachrichtigungsrecht nötig", "alertStatusWeb": "Web-Modus (Hintergrund nur in APK)", "alertStatusWebDesc": "Einstellungen gespeichert; installiere die APK für Hintergrund-Alarme.", "alertLastCheck": "Letzte Prüfung: {t}", "alertNotCheckedYet": "Automatische Prüfung geplant", "alertTestSent": "Test-Alarm gesendet!", "alertCheckStarted": "Prüfe Abos, API & Wechselkurse...", "alertWebPermDenied": "Browser-Benachrichtigungen sind blockiert.", "alertBatteryAllow": "Freigeben", "alertBatteryNeedTitle": "Akku-Optimierung aktiv", "alertBatteryNeedDesc": "Deaktiviere die Akku-Optimierung, damit Alarme auch bei geschlossener App ankommen.", "alertBatteryOkTitle": "Hintergrund ohne Einschränkung", "alertBatteryOkDesc": "Hintergrund-Alarme laufen auch nach Schließen oder Neustart weiter.", "alertHistoryTitle": "Zuletzt erkannte Änderungen", "alertClearHist": "Leeren", "alertHistoryEmpty": "Noch keine Preis- oder Kursänderungen erkannt.", "deltaDrift": "Tarif geändert", "deltaIn": "In", "deltaOut": "Out"}};
 
     const TOOL_I18N = {"ko": {"chatgpt": ["음성 대화, 딥리서치, 이미지 생성, 코드 실행까지 고루 갖춘 대표 올라운더 AI.", "Pro 요금제가 월 $200로 급등하며, Plus는 피크 시간대 상위 추론 모델 횟수 제한이 있습니다."], "claude": ["자연스러운 장문 글쓰기, 정교한 분석, 복잡한 소프트웨어 설계에서 업계 최상위권.", "Pro 플랜은 5시간 단위 메시지 제한이 빡빡해 집중 코딩 시 Max 플랜 압박이 큽니다."], "gemini": ["초대형 컨텍스트와 Google Workspace 기본 연동, 5TB 클라우드 스토리지까지 포함.", "Google Drive·문서 생태계를 쓸수록 가성비가 극대화되며 단독 활용은 취향을 탑니다."], "perplexity": ["실시간 웹 검색과 출처 인용을 결합해 기존 검색을 대체하는 답변 엔진.", "장문 창작이나 대규모 코드베이스 작업에는 Claude·ChatGPT보다 약합니다."], "grok": ["X 실시간 여론·속보 검색과 빠른 추론 모드, 자유도가 높은 이미지 생성 지원.", "SuperGrok 단독 요금이 $20대 경쟁작보다 비싸고 X 프리미엄 번들 구성이 자주 바뀝니다."], "deepseek": ["무료 웹 채팅과 초저가 API를 제공하는 오픈웨이트 최상급 추론·코딩 모델.", "공식 웹앱은 중국 서버를 경유하므로 보안이 민감하면 미국 호스팅 API나 로컬 구동을 권장합니다."], "notebooklm": ["PDF·유튜브·문서 기반으로 환각 없는 Q&A와 오디오 팟캐스트를 만들어주는 무료 노트북.", "업로드한 자료 범위 안에서만 답변하므로 범용 오픈웹 비서와는 역할이 다릅니다."], "cursor": ["멀티파일 에이전트와 스마트 자동완성, 멀티 모델 라우팅을 갖춘 AI 네이티브 IDE.", "고성능 추론 모델 사용 시 빠른 요청 쿼터가 빠르게 소진되어 초과 과금에 주의해야 합니다."], "copilot": ["VS Code·JetBrains·GitHub PR에 자연스럽게 통합되는 가장 저렴한 주류 코딩 AI.", "월 $10 플랜에서는 Claude Opus 등 프리미엄 모델 호출 횟수가 별도 계량됩니다."], "windsurf": ["Cascade 코드베이스 심층 인덱싱을 Cursor보다 저렴한 기본가로 제공하는 에이전트 IDE.", "모델별 크레딧 배율이 달라 무거운 에이전트 루프를 돌리면 추가 크레딧이 필요할 수 있습니다."], "bolt": ["브라우저에서 바로 풀스택 앱을 생성·미리보기하고 원클릭 배포하는 프로토타이핑 툴.", "규모가 커진 프로젝트에서 버그 수정 루프를 반복하면 토큰 소모가 급격히 빨라집니다."], "lovable": ["Supabase 백엔드·인증과 양방향 GitHub 동기화를 기본 지원하는 완성도 높은 SaaS 빌더.", "세부 UI를 여러 번 수정하다 보면 일일·월간 크레딧 한도가 다소 빠듯하게 느껴집니다."], "v0": ["React·Next.js·Tailwind UI 컴포넌트를 가장 빠르게 뽑아내는 프론트엔드 특화 생성기.", "프론트엔드·Next.js에 최적화되어 있어 비JS 백엔드 생태계에는 유연성이 떨어집니다."], "replit": ["설치 없이 브라우저에서 자율 에이전트·DB·호스팅까지 한 번에 해결하는 클라우드 IDE.", "에이전트 체크포인트마다 크레딧이 차감되며, 배포 트래픽 컴퓨팅 비용은 별도 청구됩니다."], "midjourney": ["시네마틱 미감, 에디토리얼 화풍, 극사실 연출에서 독보적인 웹 기반 이미지 생성기.", "무료 플랜이 없으며 비공개(Stealth) 생성 모드는 월 $60 Pro 플랜부터 지원합니다."], "ideogram": ["포스터·로고·썸네일 속 영문 타이포그래피 정확도가 가장 뛰어난 그래픽 생성기.", "무료 생성 이미지는 전체 공개·대기열이 길며 비공개 모드는 Plus($20)부터 가능합니다."], "flux": ["로컬 무료 구동 또는 장당 약 $0.03 저가 API로 쓸 수 있는 최상급 오픈웨이트 이미지 모델.", "서드파티 웹앱을 쓰지 않으려면 API 플레이그라운드나 로컬 GPU 환경이 필요합니다."], "firefly": ["Adobe Stock 라이선스 데이터로 학습해 상업적 저작권 분쟁 위험이 없는 생성형 디자인 툴.", "Midjourney 대비 화풍이 정돈된 편이며 월간 크레딧은 이월되지 않고 매달 초기화됩니다."], "kittl": ["AI 생성기와 편집 가능한 벡터 템플릿·목업을 결합한 브라우저 기반 브랜드 디자인 스튜디오.", "무료 내보내기는 저해상도·워터마크가 붙으며 상업용 SVG·인쇄 파일은 Pro가 필요합니다."], "sora": ["기존 ChatGPT 구독에 그대로 포함되어 텍스트·스토리보드로 영상을 만드는 OpenAI 엔진.", "Plus 플랜은 해상도·길이 제한 및 워터마크가 있으며 완전 해제는 월 $200 Pro가 필요합니다."], "runway": ["카메라 모션 제어, Act-One 연기 캡처, 인페인팅까지 갖춘 전문가용 영상 제작 스위트.", "Standard의 월 625 크레딧은 고화질 반복 테스트를 하면 약 10분 만에 소진될 수 있습니다."], "kling": ["물리 법칙 일관성과 자연스러운 인물 움직임을 가장 공격적인 가격에 제공하는 영상 AI.", "무료 대기열은 피크 시간대에 생성 대기 시간이 상당히 길어질 수 있습니다."], "heygen": ["마케팅·교육 영상용 실사 AI 아바타와 다국어 립싱크 번역 분야의 선두 주자.", "커스텀 스튜디오 아바타와 4K 출력은 상위 플랜 전용이며 무료 버전엔 워터마크가 붙습니다."], "veo": ["자연스러운 조명과 네이티브 오디오를 동시에 생성하는 Google DeepMind의 시네마 영상 모델.", "최상위 모델 접근과 넉넉한 월간 생성 할당량은 AI Ultra 요금제가 필요합니다."], "elevenlabs": ["초현실 음성 합성, 보이스 클로닝, 다국어 더빙, 실시간 보이스 에이전트 업계 1위.", "재생성할 때도 글자 수 크레딧이 차감되며 상업적 이용 권한은 Starter($5)부터입니다."], "suno": ["간단한 프롬프트나 가사만으로 보컬·반주가 완성된 라디오급 음악을 만드는 AI 작곡기.", "무료 플랜에서 만든 곡은 나중에 유료로 업그레이드해도 소급 수익화가 불가능합니다."], "udio": ["어쿠스틱 질감, 스템 분리 다운로드, 구간별 세밀한 편집으로 사랑받는 고음질 음악 스튜디오.", "완성곡 3분을 한 번에 뽑기보다는 구간을 쌓아 올리는 작업이 Suno보다 손이 더 갑니다."], "descript": ["문서 편집하듯 팟캐스트·인터뷰 영상을 자르고 스튜디오 음질·시선 교정까지 처리하는 편집기.", "월간 전사(Transcription) 시간과 AI 액션 크레딧 한도를 작업량에 맞춰 골라야 합니다."], "notion-ai": ["위키·회의록·Slack·Drive 내용을 통합 검색하고 문서를 작성하는 워크스페이스 AI.", "저렴한 단독 애드온 대신 상위 Business·Enterprise 좌석 요금제에 묶이는 추세입니다."], "n8n": ["400개 이상 노드와 무료 셀프호스팅을 지원하는 파워유저용 비주얼 AI 에이전트 자동화 툴.", "Zapier보다 학습 곡선이 있으며 셀프호스팅 시 기본적인 VPS·Docker 관리가 필요합니다."], "make": ["Zapier 대비 같은 비용으로 약 5배 많은 작업을 돌릴 수 있는 비주얼 노코드 자동화 빌더.", "모듈 하나가 실행될 때마다 1 오퍼레이션이 차감되므로 반복 루프 설계 시 소모에 주의하세요."], "zapier": ["7,000개 이상의 최다 앱 연동과 가장 쉬운 트리거-액션 구성을 자랑하는 대표 자동화 툴.", "작업량이 커질수록 건당 단가가 가장 비싸며 다단계 워크플로는 유료 플랜이 필수입니다."], "writesonic": ["실시간 검색 결과 분석, 브랜드 톤 학습, 워드프레스 발행까지 지원하는 SEO·GEO 콘텐츠 엔진.", "가벼운 글쓰기 용도에는 과하며 마케팅 팀·에이전시 기준으로 요금이 책정되어 있습니다."], "grammarly": ["브라우저·이메일·데스크톱 앱 어디서나 영문 문법과 어조를 실시간 교정해 주는 코파일럿.", "월간 결제는 $30로 연간 결제($12/월)의 2.5배이므로 구독 시 반드시 연간 결제를 권장합니다."]}};
 
@@ -907,6 +928,7 @@
 
     const state = {
       lang: 'en',
+      langMode: 'auto',
       currency: 'USD',
       fxRates: { ...FALLBACK_FX },
       tab: 'matcher',
@@ -923,6 +945,12 @@
       openDrawerToolId: null,
       openModalKey: null,
       alertModalOpen: false,
+      deltas: {
+        fx: null,
+        api: {},
+        sub: {},
+        history: [],
+      },
       alerts: {
         sub: true,
         api: true,
@@ -931,6 +959,7 @@
         intervalMin: 15,
         nativeApp: false,
         hasPermission: false,
+        ignoringBatteryOpt: true,
         lastCheckTs: 0,
       },
     };
@@ -1014,6 +1043,7 @@
           const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
           if (cached && cached.rates && (Date.now() - cached.ts) < 6 * 3600 * 1000) {
             state.fxRates = { ...FALLBACK_FX, ...cached.rates };
+            renderHeroFxChip();
             return;
           }
         } catch {}
@@ -1023,19 +1053,23 @@
         if (!res.ok) throw new Error('FX fetch failed');
         const json = await res.json();
         if (json && json.rates) {
-          state.fxRates = {
+          const nextRates = {
             USD: 1,
             KRW: json.rates.KRW || FALLBACK_FX.KRW,
             JPY: json.rates.JPY || FALLBACK_FX.JPY,
             CNY: json.rates.CNY || FALLBACK_FX.CNY,
             EUR: json.rates.EUR || FALLBACK_FX.EUR,
           };
+          detectWebFxDelta(nextRates);
+          state.fxRates = nextRates;
           try { localStorage.setItem(cacheKey, JSON.stringify({ ts: Date.now(), rates: state.fxRates })); } catch {}
+          renderHeroFxChip();
           renderBudgetLabels();
           renderMatcherResults();
           renderRadarTable();
           renderApiTable();
           if (state.openDrawerToolId) openDrawer(state.openDrawerToolId);
+          if (state.alertModalOpen) renderAlertModalUI();
         }
       } catch {}
     }
@@ -1048,6 +1082,7 @@
       if (userInitiated) {
         try { localStorage.setItem('vettar_currency', curr); } catch {}
       }
+      renderHeroFxChip();
       renderBudgetLabels();
       renderMatcherResults();
       renderRadarTable();
@@ -1150,39 +1185,70 @@
       };
     }
 
+    function getDeviceLanguage() {
+      try {
+        if (window.VettarNative && typeof window.VettarNative.getSystemLanguage === 'function') {
+          const nativeLang = String(window.VettarNative.getSystemLanguage() || '').toLowerCase().slice(0, 2);
+          if (SUPPORTED_LANGS.includes(nativeLang)) return nativeLang;
+        }
+      } catch {}
+      const raw = (navigator.languages && navigator.languages[0]) || navigator.language || 'en';
+      const code = String(raw).toLowerCase().slice(0, 2);
+      return SUPPORTED_LANGS.includes(code) ? code : 'en';
+    }
+
     function detectInitialLang() {
       try {
         const q = (new URLSearchParams(window.location.search).get('lang') || '').toLowerCase().slice(0, 2);
-        if (SUPPORTED_LANGS.includes(q)) return q;
+        if (SUPPORTED_LANGS.includes(q)) {
+          state.langMode = 'manual';
+          return q;
+        }
       } catch {}
       try {
+        const mode = localStorage.getItem('vettar_lang_mode');
         const saved = localStorage.getItem('vettar_lang');
-        if (saved && SUPPORTED_LANGS.includes(saved)) return saved;
+        if (mode === 'manual' && saved && SUPPORTED_LANGS.includes(saved)) {
+          state.langMode = 'manual';
+          return saved;
+        }
       } catch {}
-      const navLang = (navigator.language || 'en').toLowerCase().slice(0, 2);
-      return SUPPORTED_LANGS.includes(navLang) ? navLang : 'en';
+      state.langMode = 'auto';
+      return getDeviceLanguage();
     }
 
-    function setLanguage(lang, userInitiated) {
+    function setLanguage(langOrAuto, userInitiated) {
+      let lang = langOrAuto;
+      if (langOrAuto === 'auto') {
+        state.langMode = 'auto';
+        lang = getDeviceLanguage();
+      } else if (userInitiated) {
+        state.langMode = 'manual';
+      }
       if (!SUPPORTED_LANGS.includes(lang)) lang = 'en';
       state.lang = lang;
       document.documentElement.lang = lang;
       document.title = tr('pageTitle');
+
+      const autoOpt = document.getElementById('langAutoOption');
+      if (autoOpt) autoOpt.textContent = `AUTO·${getDeviceLanguage().toUpperCase()}`;
       const sel = document.getElementById('langSelect');
-      if (sel) sel.value = lang;
+      if (sel) sel.value = state.langMode === 'auto' ? 'auto' : lang;
+
       if (userInitiated) {
         const mappedCurr = LANG_TO_CURRENCY[lang] || 'USD';
         state.currency = mappedCurr;
         const cSel = document.getElementById('currencySelect');
         if (cSel) cSel.value = mappedCurr;
         try { localStorage.setItem('vettar_currency', mappedCurr); } catch {}
-      }
-
-      if (userInitiated) {
-        try { localStorage.setItem('vettar_lang', lang); } catch {}
+        try {
+          localStorage.setItem('vettar_lang_mode', state.langMode);
+          if (state.langMode === 'auto') localStorage.removeItem('vettar_lang');
+          else localStorage.setItem('vettar_lang', lang);
+        } catch {}
         try {
           const url = new URL(window.location.href);
-          if (lang === 'en') url.searchParams.delete('lang');
+          if (state.langMode === 'auto' || lang === 'en') url.searchParams.delete('lang');
           else url.searchParams.set('lang', lang);
           window.history.replaceState({}, '', url.toString());
         } catch {}
@@ -1597,6 +1663,7 @@
                     ${entry.tierCost === 0 ? tr('freeWord') : fmtMoney(entry.tierCost)}
                   </div>
                   <div class="text-[10px] text-zinc-500">${entry.useFreeTier ? tr('freeTierWord') : (entry.tierCost === 0 ? tr('openFreeWord') : tr('perMo'))}</div>
+                  ${renderSubDeltaBadge(t.id)}
                 </div>
               </div>
 
@@ -1717,8 +1784,11 @@
             </td>
             <td class="py-4 px-4 text-xs text-zinc-400 whitespace-nowrap">${loc.catLabel}</td>
             <td class="py-4 px-4 text-right font-mono tnum whitespace-nowrap">
-              <span class="font-semibold ${price === 0 ? 'text-emerald-400' : ''}">${fmtMoney(price)}</span>
-              <span class="text-[11px] text-zinc-500">${tr('perMo')}</span>
+              <div>
+                <span class="font-semibold ${price === 0 ? 'text-emerald-400' : ''}">${fmtMoney(price)}</span>
+                <span class="text-[11px] text-zinc-500">${tr('perMo')}</span>
+              </div>
+              ${renderSubDeltaBadge(t.id)}
             </td>
             <td class="py-4 px-4 whitespace-nowrap">
               ${t.freeTier
@@ -1759,6 +1829,7 @@
         if (!Array.isArray(json.data) || json.data.length === 0) throw new Error('Empty');
         state.apiModels = json.data.filter((m) => m.pricing && m.pricing.prompt !== undefined);
         state.apiIsLive = true;
+        detectWebApiDeltas(state.apiModels);
         document.getElementById('apiTimestamp').textContent = fmtUtcShort(new Date().toISOString());
       } catch {
         state.apiModels = FALLBACK_API_MODELS;
@@ -1803,8 +1874,14 @@
           <tr class="${isDark ? 'hover:bg-surface-darkHover' : 'hover:bg-surface-lightHover'} transition-colors">
             <td class="py-4 px-5 font-medium text-sm">${m.name || m.id}</td>
             <td class="py-4 px-4 text-right font-mono text-xs tnum text-zinc-400">${ctx}</td>
-            <td class="py-4 px-4 text-right font-mono text-xs tnum ${inM === 0 ? 'text-emerald-400 font-semibold' : ''}">${fmtTok(inM)}</td>
-            <td class="py-4 px-4 text-right font-mono text-xs tnum ${outM === 0 ? 'text-emerald-400 font-semibold' : ''}">${fmtTok(outM)}</td>
+            <td class="py-4 px-4 text-right font-mono text-xs tnum ${inM === 0 ? 'text-emerald-400 font-semibold' : ''}">
+              <div>${fmtTok(inM)}</div>
+              ${renderApiDeltaBadge(m.id, 'in')}
+            </td>
+            <td class="py-4 px-4 text-right font-mono text-xs tnum ${outM === 0 ? 'text-emerald-400 font-semibold' : ''}">
+              <div>${fmtTok(outM)}</div>
+              ${renderApiDeltaBadge(m.id, 'out')}
+            </td>
             <td class="py-4 px-5 text-right font-mono text-[11px] text-zinc-500">${m.id}</td>
           </tr>
         `;
@@ -1823,7 +1900,10 @@
       if (showFeedback) label.textContent = tr('syncScanning');
       try {
         const res = await fetch(`${SITE_CONFIG.radarJsonUrl}?t=${Date.now()}`, { cache: 'no-store' });
-        if (res.ok) state.telemetry = await res.json();
+        if (res.ok) {
+          state.telemetry = await res.json();
+          detectWebSubDeltas(state.telemetry);
+        }
       } catch {}
       updateStatusStripLabels();
       renderMatcherResults();
@@ -1869,7 +1949,7 @@
 
         <div class="rounded-2xl ${boxCls} p-4 space-y-2.5 text-xs">
           <div class="text-[11px] font-semibold text-amber-400">${tr('billingStruct')}</div>
-          <div class="flex justify-between gap-2"><span class="text-zinc-500">${tr('lblMonthlyEntry')}</span><span class="font-mono font-semibold tnum">${fmtMoney(t.priceMo)}${tr('perMo')}</span></div>
+          <div class="flex justify-between items-center gap-2"><span class="text-zinc-500">${tr('lblMonthlyEntry')}</span><span class="flex items-center gap-2 font-mono font-semibold tnum">${renderSubDeltaBadge(t.id)}<span>${fmtMoney(t.priceMo)}${tr('perMo')}</span></span></div>
           <div class="flex justify-between gap-2"><span class="text-zinc-500">${tr('lblAnnualEquiv')}</span><span class="font-mono font-semibold tnum">${fmtMoney(t.priceYr)}${tr('perMo')}</span></div>
           <div class="flex justify-between gap-2"><span class="text-zinc-500">${tr('lblFreeTier')}</span><span class="font-medium">${t.freeTier ? tr('valAvailable') : tr('valNone')}</span></div>
           <div class="flex justify-between gap-2"><span class="text-zinc-500">${tr('lblTiers')}</span><span class="text-right font-medium">${t.proTier}</span></div>
@@ -1961,13 +2041,247 @@
     }
 
     // -------------------------------------------------------------------------
-    // Live Price Alerts Controller (Android Native Bridge + Web Fallback)
+    // Price Delta Engine (▲/▼ Numeric Indicators) & Native Alert Bridge
     // -------------------------------------------------------------------------
     let alertModalHideTimer = null;
     let alertFeedbackTimer = null;
 
+    function loadPriceDeltas() {
+      let merged = { fx: null, api: {}, sub: {}, history: [] };
+      try {
+        const local = JSON.parse(localStorage.getItem('vettar_price_deltas_v1') || 'null');
+        if (local && typeof local === 'object') {
+          merged.fx = local.fx || null;
+          merged.api = { ...(local.api || {}) };
+          merged.sub = { ...(local.sub || {}) };
+          merged.history = Array.isArray(local.history) ? [...local.history] : [];
+        }
+      } catch {}
+
+      if (window.VettarNative && typeof window.VettarNative.getPriceDeltas === 'function') {
+        try {
+          const nat = JSON.parse(window.VettarNative.getPriceDeltas());
+          if (nat && typeof nat === 'object') {
+            if (nat.fx && (!merged.fx || (nat.fx.ts || 0) >= (merged.fx.ts || 0))) {
+              merged.fx = nat.fx;
+            }
+            if (nat.api && typeof nat.api === 'object') {
+              Object.entries(nat.api).forEach(([k, v]) => {
+                if (!merged.api[k] || (v.ts || 0) >= (merged.api[k].ts || 0)) merged.api[k] = v;
+              });
+            }
+            if (nat.sub && typeof nat.sub === 'object') {
+              Object.entries(nat.sub).forEach(([k, v]) => {
+                if (!merged.sub[k] || (v.ts || 0) >= (merged.sub[k].ts || 0)) merged.sub[k] = v;
+              });
+            }
+            if (Array.isArray(nat.history)) {
+              const seen = new Set(merged.history.map((h) => `${h.type}|${h.key}|${h.ts}`));
+              nat.history.forEach((h) => {
+                const sig = `${h.type}|${h.key}|${h.ts}`;
+                if (!seen.has(sig)) {
+                  seen.add(sig);
+                  merged.history.push(h);
+                }
+              });
+              merged.history.sort((a, b) => (b.ts || 0) - (a.ts || 0));
+              merged.history = merged.history.slice(0, 25);
+            }
+          }
+        } catch {}
+      }
+      state.deltas = merged;
+      renderHeroFxChip();
+    }
+
+    function saveWebDeltas() {
+      try {
+        localStorage.setItem('vettar_price_deltas_v1', JSON.stringify(state.deltas));
+      } catch {}
+    }
+
+    function pushHistoryDelta(item) {
+      const sig = `${item.type}|${item.key}|${item.text}`;
+      const dup = state.deltas.history.find((h) => `${h.type}|${h.key}|${h.text}` === sig && Math.abs((h.ts || 0) - item.ts) < 60000);
+      if (!dup) {
+        state.deltas.history.unshift(item);
+        state.deltas.history = state.deltas.history.slice(0, 25);
+      }
+    }
+
+    function detectWebFxDelta(nextRates) {
+      const curr = state.currency === 'USD' ? 'KRW' : state.currency;
+      const nextVal = nextRates[curr];
+      if (!nextVal || nextVal <= 0) return;
+      try {
+        const snap = JSON.parse(localStorage.getItem('vettar_web_snap_fx') || 'null');
+        if (snap && snap.rates && snap.rates[curr] > 0) {
+          const prevVal = snap.rates[curr];
+          const diff = nextVal - prevVal;
+          const pct = (diff / prevVal) * 100;
+          if (Math.abs(diff) >= 0.001 && Math.abs(pct) >= 0.01) {
+            const now = Date.now();
+            const arrow = diff >= 0 ? '▲' : '▼';
+            const zeroDec = CURRENCY_META[curr]?.zeroDecimal;
+            const dStr = zeroDec ? Math.abs(diff).toFixed(1) : Math.abs(diff).toFixed(3);
+            const rStr = zeroDec ? nextVal.toLocaleString('en-US', { maximumFractionDigits: 1 }) : nextVal.toFixed(3);
+            const text = `1 USD = ${rStr} ${curr} (${arrow} ${diff >= 0 ? '+' : '-'}${dStr}, ${diff >= 0 ? '+' : ''}${pct.toFixed(2)}%)`;
+            state.deltas.fx = { curr, prev: prevVal, next: nextVal, diff, pct, ts: now };
+            pushHistoryDelta({ type: 'fx', key: `USD/${curr}`, label: `USD/${curr}`, diff, pct, unit: curr, text, ts: now });
+            saveWebDeltas();
+          }
+        }
+        localStorage.setItem('vettar_web_snap_fx', JSON.stringify({ ts: Date.now(), rates: nextRates }));
+      } catch {}
+    }
+
+    function detectWebApiDeltas(models) {
+      const flagshipRx = /^(openai|anthropic|google|deepseek|x-ai|perplexity)\//i;
+      try {
+        const prev = JSON.parse(localStorage.getItem('vettar_web_snap_api') || 'null');
+        const nextSnap = {};
+        const now = Date.now();
+        let anyChange = false;
+
+        models.forEach((m) => {
+          if (!flagshipRx.test(m.id)) return;
+          const inM = parseFloat(m.pricing?.prompt || '0') * 1_000_000;
+          const outM = parseFloat(m.pricing?.completion || '0') * 1_000_000;
+          if (Number.isNaN(inM) || Number.isNaN(outM) || inM < 0 || outM < 0) return;
+          nextSnap[m.id] = [inM, outM];
+
+          if (prev && Array.isArray(prev[m.id])) {
+            const [oldIn, oldOut] = prev[m.id];
+            const diffIn = inM - oldIn;
+            const diffOut = outM - oldOut;
+            if (Math.abs(diffIn) >= 0.0005 || Math.abs(diffOut) >= 0.0005) {
+              const pctIn = oldIn > 0.0001 ? (diffIn / oldIn) * 100 : 0;
+              const pctOut = oldOut > 0.0001 ? (diffOut / oldOut) * 100 : 0;
+              state.deltas.api[m.id] = { prevIn: oldIn, nextIn: inM, diffIn, pctIn, prevOut: oldOut, nextOut: outM, diffOut, pctOut, ts: now };
+              const shortName = m.id.includes('/') ? m.id.split('/')[1] : m.id;
+              const mainDiff = Math.abs(diffIn) >= 0.0005 ? diffIn : diffOut;
+              const mainPct = Math.abs(diffIn) >= 0.0005 ? pctIn : pctOut;
+              const arrow = mainDiff >= 0 ? '▲' : '▼';
+              const text = `${shortName}: ${arrow} ${mainDiff >= 0 ? '+' : '-'}${formatTokenPrice(Math.abs(mainDiff))} (${mainDiff >= 0 ? '+' : ''}${mainPct.toFixed(1)}%)`;
+              pushHistoryDelta({ type: 'api', key: m.id, label: shortName, diff: mainDiff, pct: mainPct, unit: 'USD', text, ts: now });
+              anyChange = true;
+            }
+          }
+        });
+        localStorage.setItem('vettar_web_snap_api', JSON.stringify(nextSnap));
+        if (anyChange) saveWebDeltas();
+      } catch {}
+    }
+
+    function detectWebSubDeltas(tele) {
+      if (!tele || !tele.items) return;
+      try {
+        const prev = JSON.parse(localStorage.getItem('vettar_web_snap_sub') || 'null');
+        const nextSnap = {};
+        const now = Date.now();
+        let anyChange = false;
+
+        Object.entries(tele.items).forEach(([id, item]) => {
+          const hash = item.priceHash || '';
+          const drift = Boolean(item.driftDetected);
+          let numPrice = -1;
+          for (const k of ['priceMo', 'entryPrice', 'detectedPrice', 'minPrice']) {
+            if (typeof item[k] === 'number' && item[k] > 0) { numPrice = item[k]; break; }
+          }
+          nextSnap[id] = { hash, drift, price: numPrice };
+
+          if (prev && prev[id]) {
+            const old = prev[id];
+            const priceChanged = old.price > 0 && numPrice > 0 && Math.abs(numPrice - old.price) >= 0.01;
+            const hashChanged = hash && old.hash && hash !== old.hash;
+            const newlyDrifted = drift && !old.drift;
+            if (priceChanged || hashChanged || newlyDrifted) {
+              const diff = priceChanged ? (numPrice - old.price) : 0;
+              const pct = priceChanged ? (diff / old.price) * 100 : 0;
+              state.deltas.sub[id] = { prev: old.price, next: numPrice, diff, pct, drift: true, ts: now };
+              const arrow = diff > 0 ? '▲' : (diff < 0 ? '▼' : '▲▼');
+              const text = priceChanged
+                ? `${id} ${arrow} ${diff >= 0 ? '+' : '-'}${formatConverted(Math.abs(diff))} (${diff >= 0 ? '+' : ''}${pct.toFixed(1)}%)`
+                : `${id} (${tr('deltaDrift')})`;
+              pushHistoryDelta({ type: 'sub', key: id, label: id, diff, pct, unit: 'USD', text, ts: now });
+              anyChange = true;
+            }
+          }
+        });
+        localStorage.setItem('vettar_web_snap_sub', JSON.stringify(nextSnap));
+        if (anyChange) saveWebDeltas();
+      } catch {}
+    }
+
+    function formatDeltaPillHtml(diff, pct, absFormattedStr) {
+      const isUp = diff > 0;
+      const arrow = isUp ? '▲' : '▼';
+      const sign = isUp ? '+' : '-';
+      const cls = isUp
+        ? 'bg-rose-500/15 text-rose-400'
+        : 'bg-sky-500/15 text-sky-400';
+      const pctPart = (typeof pct === 'number' && Math.abs(pct) >= 0.05)
+        ? ` (${isUp ? '+' : ''}${pct.toFixed(1)}%)`
+        : '';
+      return `<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md font-mono text-[10px] font-semibold tnum ${cls}">${arrow} ${sign}${absFormattedStr}${pctPart}</span>`;
+    }
+
+    function renderSubDeltaBadge(toolId) {
+      const d = state.deltas.sub?.[toolId];
+      if (!d) return '';
+      if (typeof d.diff === 'number' && Math.abs(d.diff) >= 0.01) {
+        return `<div class="mt-0.5">${formatDeltaPillHtml(d.diff, d.pct, formatConverted(Math.abs(d.diff)))}</div>`;
+      }
+      if (d.drift) {
+        return `<div class="mt-0.5"><span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md font-mono text-[10px] font-semibold bg-amber-500/15 text-amber-400">▲▼ ${tr('deltaDrift')}</span></div>`;
+      }
+      return '';
+    }
+
+    function renderApiDeltaBadge(modelId, side) {
+      const d = state.deltas.api?.[modelId];
+      if (!d) return '';
+      const diff = side === 'in' ? d.diffIn : d.diffOut;
+      const pct = side === 'in' ? d.pctIn : d.pctOut;
+      if (typeof diff !== 'number' || Math.abs(diff) < 0.0001) return '';
+      return `<div class="mt-0.5">${formatDeltaPillHtml(diff, pct, formatTokenPrice(Math.abs(diff)))}</div>`;
+    }
+
+    function renderHeroFxChip() {
+      const chip = document.getElementById('heroFxChip');
+      if (!chip) return;
+      const curr = state.currency === 'USD' ? 'KRW' : state.currency;
+      const rate = state.fxRates[curr] || FALLBACK_FX[curr] || 1;
+      const meta = CURRENCY_META[curr] || CURRENCY_META.KRW;
+      const rateStr = meta.zeroDecimal
+        ? `${meta.symbol}${Math.round(rate).toLocaleString('en-US')}`
+        : `${meta.symbol}${rate.toFixed(2)}`;
+
+      let deltaHtml = '';
+      const fxD = state.deltas.fx;
+      if (fxD && fxD.curr === curr && typeof fxD.diff === 'number' && Math.abs(fxD.diff) >= 0.001) {
+        const absStr = meta.zeroDecimal
+          ? `${meta.symbol}${Math.abs(fxD.diff).toFixed(1)}`
+          : `${meta.symbol}${Math.abs(fxD.diff).toFixed(3)}`;
+        deltaHtml = formatDeltaPillHtml(fxD.diff, fxD.pct, absStr);
+      }
+      chip.innerHTML = `<span class="text-zinc-400">USD/${curr} ${rateStr}</span>${deltaHtml}`;
+    }
+
+    function clearAllPriceDeltas() {
+      state.deltas = { fx: null, api: {}, sub: {}, history: [] };
+      try { localStorage.removeItem('vettar_price_deltas_v1'); } catch {}
+      if (window.VettarNative && typeof window.VettarNative.clearPriceDeltas === 'function') {
+        try { window.VettarNative.clearPriceDeltas(); } catch {}
+      }
+      renderHeroFxChip();
+      renderMatcherResults();
+      renderRadarTable();
+      renderApiTable();
+      if (state.alertModalOpen) renderAlertModalUI();
+    }
+
     function loadAlertSettings() {
-      // Load local fallback first
       try {
         const saved = JSON.parse(localStorage.getItem('vettar_alerts_ui') || 'null');
         if (saved && typeof saved === 'object') {
@@ -1979,7 +2293,6 @@
         }
       } catch {}
 
-      // Override with Android native state when running inside Vettar APK
       if (window.VettarNative && typeof window.VettarNative.getAlertSettings === 'function') {
         try {
           const nativeObj = JSON.parse(window.VettarNative.getAlertSettings());
@@ -1990,12 +2303,15 @@
           state.alerts.thresholdPct = Number(nativeObj.thresholdPct) || 0.5;
           state.alerts.intervalMin = Number(nativeObj.intervalMin) || 15;
           state.alerts.hasPermission = Boolean(nativeObj.hasPermission);
+          state.alerts.ignoringBatteryOpt = nativeObj.ignoringBatteryOpt !== false;
           state.alerts.lastCheckTs = Number(nativeObj.lastCheckTs) || 0;
         } catch {}
       } else {
         state.alerts.nativeApp = false;
         state.alerts.hasPermission = ('Notification' in window && Notification.permission === 'granted');
+        state.alerts.ignoringBatteryOpt = true;
       }
+      loadPriceDeltas();
       updateAlertHeaderDot();
     }
 
@@ -2010,17 +2326,30 @@
         }));
       } catch {}
 
-      if (window.VettarNative && typeof window.VettarNative.updateAlertSettings === 'function') {
+      if (window.VettarNative) {
         try {
-          window.VettarNative.updateAlertSettings(
-            Boolean(state.alerts.sub),
-            Boolean(state.alerts.api),
-            Boolean(state.alerts.fx),
-            String(state.currency || 'KRW'),
-            Number(state.alerts.thresholdPct || 0.5),
-            Number(state.alerts.intervalMin || 15),
-            String(state.lang || 'ko')
-          );
+          if (typeof window.VettarNative.updateAlertSettingsEx === 'function') {
+            window.VettarNative.updateAlertSettingsEx(
+              Boolean(state.alerts.sub),
+              Boolean(state.alerts.api),
+              Boolean(state.alerts.fx),
+              String(state.currency || 'KRW'),
+              Number(state.alerts.thresholdPct || 0.5),
+              Number(state.alerts.intervalMin || 15),
+              String(state.lang || 'ko'),
+              state.langMode === 'auto'
+            );
+          } else if (typeof window.VettarNative.updateAlertSettings === 'function') {
+            window.VettarNative.updateAlertSettings(
+              Boolean(state.alerts.sub),
+              Boolean(state.alerts.api),
+              Boolean(state.alerts.fx),
+              String(state.currency || 'KRW'),
+              Number(state.alerts.thresholdPct || 0.5),
+              Number(state.alerts.intervalMin || 15),
+              String(state.lang || 'ko')
+            );
+          }
         } catch {}
       }
       updateAlertHeaderDot();
@@ -2041,6 +2370,37 @@
       el.classList.remove('hidden');
       clearTimeout(alertFeedbackTimer);
       alertFeedbackTimer = setTimeout(() => el.classList.add('hidden'), 3200);
+    }
+
+    function renderAlertHistoryUI() {
+      const listEl = document.getElementById('alertHistoryList');
+      const clearBtn = document.getElementById('alertClearHistBtn');
+      if (!listEl) return;
+      const items = state.deltas.history || [];
+      if (clearBtn) clearBtn.classList.toggle('hidden', items.length === 0);
+
+      if (items.length === 0) {
+        listEl.innerHTML = `<div class="text-zinc-500 py-1.5">${tr('alertHistoryEmpty')}</div>`;
+        return;
+      }
+
+      const isDark = state.theme === 'dark';
+      listEl.innerHTML = items.slice(0, 8).map((h) => {
+        const isUp = (h.diff || 0) > 0;
+        const isDown = (h.diff || 0) < 0;
+        const arrowCls = isUp ? 'text-rose-400' : (isDown ? 'text-sky-400' : 'text-amber-400');
+        const arrow = isUp ? '▲' : (isDown ? '▼' : '●');
+        const timeStr = h.ts ? new Date(h.ts).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+        return `
+          <div class="flex items-start justify-between gap-2 px-2.5 py-2 rounded-xl ${isDark ? 'bg-surface-dark/80' : 'bg-white'}">
+            <div class="min-w-0 leading-snug">
+              <span class="font-mono font-bold ${arrowCls} mr-1">${arrow}</span>
+              <span class="font-medium">${h.text || h.label}</span>
+            </div>
+            <span class="font-mono text-[10px] text-zinc-500 shrink-0 tnum">${timeStr}</span>
+          </div>
+        `;
+      }).join('');
     }
 
     function renderAlertModalUI() {
@@ -2082,6 +2442,10 @@
       const statusTitle = document.getElementById('alertStatusTitle');
       const statusDesc = document.getElementById('alertStatusDesc');
       const permBtn = document.getElementById('alertPermBtn');
+      const batBanner = document.getElementById('alertBatteryBanner');
+      const batTitle = document.getElementById('alertBatteryTitle');
+      const batDesc = document.getElementById('alertBatteryDesc');
+      const batBtn = document.getElementById('alertBatteryBtn');
 
       if (a.nativeApp) {
         if (!a.hasPermission) {
@@ -2097,11 +2461,27 @@
           statusDesc.textContent = a.lastCheckTs ? tr('alertLastCheck', { t: new Date(a.lastCheckTs).toLocaleTimeString() }) : tr('alertNotCheckedYet');
           permBtn.classList.add('hidden');
         }
+
+        if (batBanner) {
+          batBanner.classList.remove('hidden');
+          if (a.ignoringBatteryOpt) {
+            batTitle.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span><span>${tr('alertBatteryOkTitle')}</span>`;
+            batDesc.textContent = tr('alertBatteryOkDesc');
+            batBtn.classList.add('hidden');
+          } else {
+            batTitle.innerHTML = `<span class="w-2 h-2 rounded-full bg-amber-400 inline-block"></span><span>${tr('alertBatteryNeedTitle')}</span>`;
+            batDesc.textContent = tr('alertBatteryNeedDesc');
+            batBtn.classList.remove('hidden');
+          }
+        }
       } else {
         statusTitle.innerHTML = `<span class="w-2 h-2 rounded-full bg-sky-400 inline-block"></span><span>${tr('alertStatusWeb')}</span>`;
         statusDesc.textContent = tr('alertStatusWebDesc');
         permBtn.classList.add('hidden');
+        if (batBanner) batBanner.classList.add('hidden');
       }
+
+      renderAlertHistoryUI();
       updateAlertHeaderDot();
     }
 
@@ -2151,6 +2531,12 @@
       }
     }
 
+    function requestBatteryExemption() {
+      if (window.VettarNative && typeof window.VettarNative.requestBatteryOptimizationExemption === 'function') {
+        window.VettarNative.requestBatteryOptimizationExemption();
+      }
+    }
+
     async function triggerTestAlert() {
       if (window.VettarNative && typeof window.VettarNative.sendTestNotification === 'function') {
         window.VettarNative.sendTestNotification();
@@ -2161,7 +2547,7 @@
         let perm = Notification.permission;
         if (perm === 'default') perm = await Notification.requestPermission();
         if (perm === 'granted') {
-          new Notification(tr('alertModalTitle'), { body: tr('alertTestSent') });
+          new Notification(tr('alertModalTitle'), { body: 'USD/KRW ▲ +12.5 (+0.89%) · ' + tr('alertTestSent') });
           showAlertFeedback(tr('alertTestSent'));
           return;
         }
@@ -2179,14 +2565,40 @@
       showAlertFeedback(tr('alertCheckStarted'));
       setTimeout(() => {
         loadAlertSettings();
+        renderMatcherResults();
+        renderRadarTable();
+        renderApiTable();
         if (state.alertModalOpen) renderAlertModalUI();
-      }, 2500);
+      }, 2600);
     }
 
     window.onVettarNativeReady = function () {
       loadAlertSettings();
+      if (state.langMode === 'auto') {
+        const sysLang = getDeviceLanguage();
+        if (sysLang !== state.lang) {
+          const savedCurr = (() => { try { return localStorage.getItem('vettar_currency'); } catch { return null; } })();
+          if (!savedCurr) {
+            state.currency = LANG_TO_CURRENCY[sysLang] || 'USD';
+            const cSel = document.getElementById('currencySelect');
+            if (cSel) cSel.value = state.currency;
+          }
+          setLanguage('auto', false);
+        } else {
+          const autoOpt = document.getElementById('langAutoOption');
+          if (autoOpt) autoOpt.textContent = `AUTO·${sysLang.toUpperCase()}`;
+        }
+      }
+      renderHeroFxChip();
+      renderMatcherResults();
+      renderRadarTable();
+      renderApiTable();
       if (state.alertModalOpen) renderAlertModalUI();
     };
+
+    window.addEventListener('languagechange', () => {
+      if (state.langMode === 'auto') setLanguage('auto', false);
+    });
 
     // -------------------------------------------------------------------------
     // Bind Events & Boot
@@ -2225,8 +2637,9 @@
     if (cSel) cSel.value = state.currency;
 
     loadAlertSettings();
-    setLanguage(initLang, false);
+    setLanguage(state.langMode === 'auto' ? 'auto' : initLang, false);
     applyTheme(state.theme);
+    renderHeroFxChip();
     syncAllTelemetry(false);
     fetchOpenRouter(false);
     fetchExchangeRates(false);
