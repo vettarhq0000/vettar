@@ -76,6 +76,9 @@
       font-feature-settings: "cv02", "cv03", "cv04", "cv11";
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
+      word-break: keep-all;
+      overflow-wrap: break-word;
     }
     .tnum { font-variant-numeric: tabular-nums; }
 
@@ -249,6 +252,14 @@
       from { opacity: 0; transform: translate3d(0, 12px, 0); }
       to   { opacity: 1; transform: translate3d(0, 0, 0); }
     }
+    @keyframes tossSlideLeft {
+      from { opacity: 0; transform: translate3d(34px, 0, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes tossSlideRight {
+      from { opacity: 0; transform: translate3d(-34px, 0, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
     @keyframes tossCardIn {
       from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.985); }
       to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
@@ -258,6 +269,8 @@
       to   { opacity: 1; transform: translate3d(0, 0, 0); }
     }
     .toss-view-enter { animation: tossViewIn 0.38s var(--ease-toss) both; }
+    .toss-slide-left { animation: tossSlideLeft 0.34s var(--ease-toss) both; }
+    .toss-slide-right { animation: tossSlideRight 0.34s var(--ease-toss) both; }
     .toss-card-enter {
       animation: tossCardIn 0.48s var(--ease-toss) both;
       animation-delay: var(--toss-delay, 0ms);
@@ -289,11 +302,11 @@
   <!-- SLIM TOP BAR (64px)                                                    -->
   <!-- ====================================================================== -->
   <header class="sticky top-0 z-40 bg-canvas-dark/85 backdrop-blur-xl border-b border-white/5" id="topHeader">
-    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+    <div class="max-w-6xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2">
 
       <!-- Clean Brand Mark -->
-      <a href="#top" onclick="switchTab('matcher'); return false;" class="flex items-center gap-2.5 group shrink-0">
-        <div class="w-8 h-8 rounded-xl bg-amber-500/15 flex items-center justify-center">
+      <a href="#top" onclick="switchTab('matcher'); return false;" class="flex items-center gap-2 group shrink-0">
+        <div class="w-7 h-7 sm:w-8 sm:h-8 rounded-xl bg-amber-500/15 flex items-center justify-center shrink-0">
           <svg class="w-4 h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <circle cx="12" cy="12" r="8" stroke-dasharray="3 3" />
             <circle cx="12" cy="12" r="2.2" fill="currentColor" />
@@ -303,20 +316,20 @@
             <line x1="18" y1="12" x2="22" y2="12" />
           </svg>
         </div>
-        <span class="font-semibold tracking-tight text-base" id="brandWord">Vettar</span>
+        <span class="font-semibold tracking-tight text-sm sm:text-base whitespace-nowrap" id="brandWord">Vettar</span>
       </a>
 
       <!-- Center Pill Navigation -->
       <nav class="hidden lg:flex items-center gap-1 p-1 rounded-full bg-surface-dark border border-white/5" id="desktopNav" aria-label="Primary sections">
-        <button data-tab="matcher" onclick="switchTab('matcher')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium" data-i18n="tabMatcher">Stack Matcher</button>
-        <button data-tab="radar" onclick="switchTab('radar')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium" data-i18n="tabRadar">Pricing Radar (34)</button>
-        <button data-tab="api" onclick="switchTab('api')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium" data-i18n="tabApi">Live API Feed</button>
+        <button data-tab="matcher" onclick="switchTab('matcher')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap" data-i18n="tabMatcher">Stack Matcher</button>
+        <button data-tab="radar" onclick="switchTab('radar')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap" data-i18n="tabRadar">Pricing Radar (34)</button>
+        <button data-tab="api" onclick="switchTab('api')" class="tab-btn px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap" data-i18n="tabApi">Live API Feed</button>
       </nav>
 
       <!-- Right Controls -->
-      <div class="flex items-center gap-2">
-        <div class="relative flex items-center" title="Language">
-          <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+        <div class="relative flex items-center shrink-0" title="Language">
+          <svg class="w-3.5 h-3.5 text-zinc-400 absolute left-2 sm:left-2.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="12" cy="12" r="10" />
             <line x1="2" y1="12" x2="22" y2="12" />
             <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
@@ -325,7 +338,7 @@
             id="langSelect"
             aria-label="Select Language"
             onchange="setLanguage(this.value, true)"
-            class="pl-8 pr-3 py-1.5 rounded-full bg-surface-dark border border-white/5 text-xs font-medium text-zinc-200 hover:bg-surface-darkHover focus:outline-none cursor-pointer"
+            class="pl-6 pr-1.5 sm:pl-8 sm:pr-3 py-1.5 rounded-full bg-surface-dark border border-white/5 text-[11px] sm:text-xs font-medium text-zinc-200 hover:bg-surface-darkHover focus:outline-none cursor-pointer whitespace-nowrap shrink-0"
           >
             <option value="en">EN</option>
             <option value="ko">KO</option>
@@ -340,7 +353,7 @@
           id="currencySelect"
           aria-label="Select Currency"
           onchange="setCurrency(this.value, true)"
-          class="px-3 py-1.5 rounded-full bg-surface-dark border border-white/5 text-xs font-mono font-medium text-zinc-200 hover:bg-surface-darkHover focus:outline-none cursor-pointer"
+          class="px-2 sm:px-3 py-1.5 rounded-full bg-surface-dark border border-white/5 text-[11px] sm:text-xs font-mono font-medium text-zinc-200 hover:bg-surface-darkHover focus:outline-none cursor-pointer whitespace-nowrap shrink-0"
         >
           <option value="USD">$ USD</option>
           <option value="KRW">₩ KRW</option>
@@ -349,12 +362,12 @@
           <option value="EUR">€ EUR</option>
         </select>
 
-        <button onclick="syncAllTelemetry(true)" id="syncBtn" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-medium">
-          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" id="syncDot"></span>
+        <button onclick="syncAllTelemetry(true)" id="syncBtn" class="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-full bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-[11px] sm:text-xs font-medium whitespace-nowrap shrink-0">
+          <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse shrink-0" id="syncDot"></span>
           <span id="syncLabel" data-i18n="syncBtn">Sync</span>
         </button>
 
-        <button onclick="toggleTheme()" id="themeBtn" aria-label="Toggle color theme" class="px-3 py-1.5 rounded-full bg-surface-dark border border-white/5 hover:bg-surface-darkHover text-xs font-medium text-zinc-300">
+        <button onclick="toggleTheme()" id="themeBtn" aria-label="Toggle color theme" class="px-2.5 sm:px-3 py-1.5 rounded-full bg-surface-dark border border-white/5 hover:bg-surface-darkHover text-[11px] sm:text-xs font-medium text-zinc-300 whitespace-nowrap shrink-0">
           Light
         </button>
       </div>
@@ -1064,10 +1077,15 @@
     // -------------------------------------------------------------------------
     // Navigation & Theme
     // -------------------------------------------------------------------------
-    function switchTab(tab) {
-      const changed = state.tab !== tab;
+    const TAB_ORDER = ['matcher', 'radar', 'api'];
+
+    function switchTab(tab, opts = {}) {
+      const prevTab = state.tab;
+      const changed = prevTab !== tab;
+      const prevIdx = TAB_ORDER.indexOf(prevTab);
+      const nextIdx = TAB_ORDER.indexOf(tab);
       state.tab = tab;
-      ['matcher', 'radar', 'api'].forEach((t) => {
+      TAB_ORDER.forEach((t) => {
         document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
       });
       document.querySelectorAll('.tab-btn').forEach((btn) => {
@@ -1075,7 +1093,7 @@
         const isMob = btn.parentElement?.id === 'mobileNav';
         const base = isMob
           ? 'tab-btn flex-1 whitespace-nowrap px-3 py-1.5 rounded-full text-xs font-medium'
-          : 'tab-btn px-4 py-1.5 rounded-full text-xs font-medium';
+          : 'tab-btn px-4 py-1.5 rounded-full text-xs font-medium whitespace-nowrap';
         if (state.theme === 'dark') {
           btn.className = `${base} ${active ? 'text-amber-400' : 'text-zinc-400 hover:text-zinc-200'}`;
         } else {
@@ -1086,9 +1104,14 @@
       if (changed) {
         const sec = document.getElementById(`view-${tab}`);
         if (sec) {
-          sec.classList.remove('toss-view-enter');
+          sec.classList.remove('toss-view-enter', 'toss-slide-left', 'toss-slide-right');
           void sec.offsetWidth;
-          sec.classList.add('toss-view-enter');
+          const animClass = nextIdx > prevIdx ? 'toss-slide-left' : (nextIdx < prevIdx ? 'toss-slide-right' : 'toss-view-enter');
+          sec.classList.add(animClass);
+        }
+        if (opts.fromSwipe) {
+          if (window.scrollY > 120) window.scrollTo({ top: 0, behavior: 'smooth' });
+          try { if (navigator.vibrate) navigator.vibrate(10); } catch {}
         }
         if (tab === 'radar') applyStagger(Array.from(document.querySelectorAll('#radarTableBody tr')), 'toss-row-enter', 22, 14);
         if (tab === 'api') applyStagger(Array.from(document.querySelectorAll('#apiTableBody tr')), 'toss-row-enter', 22, 14);
@@ -1097,6 +1120,73 @@
       if (tab === 'api' && state.apiModels.length === 0) fetchOpenRouter(false);
       requestAnimationFrame(() => syncAllPills(false));
     }
+
+    // Touch Horizontal Swipe Navigation (Matcher <-> Radar <-> API)
+    (function initSwipeTabs() {
+      let startX = 0;
+      let startY = 0;
+      let startTime = 0;
+      let tracking = false;
+      let scrollBox = null;
+      let startScrollLeft = 0;
+      let maxScrollLeft = 0;
+
+      document.addEventListener('touchstart', (e) => {
+        if (e.touches.length !== 1) { tracking = false; return; }
+        if (state.openDrawerToolId || state.openModalKey) { tracking = false; return; }
+
+        const target = e.target;
+        if (target && target.closest('input, textarea, select, option')) { tracking = false; return; }
+
+        const t = e.touches[0];
+        // Leave Android edge-back gesture zone (~24px) untouched
+        if (t.clientX < 24 || t.clientX > window.innerWidth - 24) { tracking = false; return; }
+
+        startX = t.clientX;
+        startY = t.clientY;
+        startTime = Date.now();
+        tracking = true;
+
+        scrollBox = target ? target.closest('.overflow-x-auto') : null;
+        if (scrollBox && scrollBox.scrollWidth > scrollBox.clientWidth + 4) {
+          startScrollLeft = scrollBox.scrollLeft;
+          maxScrollLeft = scrollBox.scrollWidth - scrollBox.clientWidth;
+        } else {
+          scrollBox = null;
+          startScrollLeft = 0;
+          maxScrollLeft = 0;
+        }
+      }, { passive: true });
+
+      document.addEventListener('touchcancel', () => { tracking = false; }, { passive: true });
+
+      document.addEventListener('touchend', (e) => {
+        if (!tracking || e.changedTouches.length !== 1) return;
+        tracking = false;
+
+        const t = e.changedTouches[0];
+        const dx = t.clientX - startX;
+        const dy = t.clientY - startY;
+        const dt = Date.now() - startTime;
+
+        if (dt > 750) return;
+        if (Math.abs(dx) < 55) return;
+        if (Math.abs(dx) < Math.abs(dy) * 1.35) return;
+
+        // Respect horizontal table scrolling unless already at the boundary
+        if (scrollBox) {
+          if (dx < 0 && startScrollLeft < maxScrollLeft - 4) return;
+          if (dx > 0 && startScrollLeft > 4) return;
+        }
+
+        const curIdx = TAB_ORDER.indexOf(state.tab);
+        if (dx < 0 && curIdx < TAB_ORDER.length - 1) {
+          switchTab(TAB_ORDER[curIdx + 1], { fromSwipe: true });
+        } else if (dx > 0 && curIdx > 0) {
+          switchTab(TAB_ORDER[curIdx - 1], { fromSwipe: true });
+        }
+      }, { passive: true });
+    })();
 
     function applyTheme(theme) {
       state.theme = theme;
@@ -1122,16 +1212,16 @@
       const btn = document.getElementById('themeBtn');
       btn.textContent = isLight ? tr('themeDark') : tr('themeLight');
       btn.className = isLight
-        ? 'px-3 py-1.5 rounded-full bg-white border border-black/5 hover:bg-zinc-100 text-xs font-medium text-zinc-800 shadow-sm'
-        : 'px-3 py-1.5 rounded-full bg-surface-dark border border-white/5 hover:bg-surface-darkHover text-xs font-medium text-zinc-300';
+        ? 'px-2.5 sm:px-3 py-1.5 rounded-full bg-white border border-black/5 hover:bg-zinc-100 text-[11px] sm:text-xs font-medium text-zinc-800 shadow-sm whitespace-nowrap shrink-0'
+        : 'px-2.5 sm:px-3 py-1.5 rounded-full bg-surface-dark border border-white/5 hover:bg-surface-darkHover text-[11px] sm:text-xs font-medium text-zinc-300 whitespace-nowrap shrink-0';
 
       document.getElementById('langSelect').className = isLight
-        ? 'pl-8 pr-3 py-1.5 rounded-full bg-white border border-black/5 text-xs font-medium text-zinc-800 hover:bg-zinc-100 focus:outline-none cursor-pointer shadow-sm'
-        : 'pl-8 pr-3 py-1.5 rounded-full bg-surface-dark border border-white/5 text-xs font-medium text-zinc-200 hover:bg-surface-darkHover focus:outline-none cursor-pointer';
+        ? 'pl-6 pr-1.5 sm:pl-8 sm:pr-3 py-1.5 rounded-full bg-white border border-black/5 text-[11px] sm:text-xs font-medium text-zinc-800 hover:bg-zinc-100 focus:outline-none cursor-pointer shadow-sm whitespace-nowrap shrink-0'
+        : 'pl-6 pr-1.5 sm:pl-8 sm:pr-3 py-1.5 rounded-full bg-surface-dark border border-white/5 text-[11px] sm:text-xs font-medium text-zinc-200 hover:bg-surface-darkHover focus:outline-none cursor-pointer whitespace-nowrap shrink-0';
 
       document.getElementById('currencySelect').className = isLight
-        ? 'px-3 py-1.5 rounded-full bg-white border border-black/5 text-xs font-mono font-medium text-zinc-800 hover:bg-zinc-100 focus:outline-none cursor-pointer shadow-sm'
-        : 'px-3 py-1.5 rounded-full bg-surface-dark border border-white/5 text-xs font-mono font-medium text-zinc-200 hover:bg-surface-darkHover focus:outline-none cursor-pointer';
+        ? 'px-2 sm:px-3 py-1.5 rounded-full bg-white border border-black/5 text-[11px] sm:text-xs font-mono font-medium text-zinc-800 hover:bg-zinc-100 focus:outline-none cursor-pointer shadow-sm whitespace-nowrap shrink-0'
+        : 'px-2 sm:px-3 py-1.5 rounded-full bg-surface-dark border border-white/5 text-[11px] sm:text-xs font-mono font-medium text-zinc-200 hover:bg-surface-darkHover focus:outline-none cursor-pointer whitespace-nowrap shrink-0';
 
       document.getElementById('billingToggleWrap').className = isLight
         ? 'flex items-center gap-1 p-1 rounded-full bg-chip-light text-xs font-medium'
