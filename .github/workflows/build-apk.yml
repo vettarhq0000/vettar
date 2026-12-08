@@ -32,9 +32,10 @@ jobs:
           yes | sdkmanager --licenses >/dev/null 2>&1 || true
           sdkmanager --install "platforms;android-34" "build-tools;34.0.0" "platform-tools"
 
-          rm -rf _vettar_apk
+          rm -rf _vettar_apk Vettar.apk
           mkdir -p _vettar_apk/app/src/main/java/dev/vettar/app
           mkdir -p _vettar_apk/app/src/main/res/values
+          mkdir -p _vettar_apk/app/src/main/res/drawable
           mkdir -p _vettar_apk/app/src/main/res/mipmap-mdpi
           mkdir -p _vettar_apk/app/src/main/res/mipmap-hdpi
           mkdir -p _vettar_apk/app/src/main/res/mipmap-xhdpi
@@ -83,8 +84,8 @@ jobs:
                   applicationId "dev.vettar.app"
                   minSdk 24
                   targetSdk 34
-                  versionCode 1
-                  versionName "1.0"
+                  versionCode 2
+                  versionName "1.1"
               }
               buildTypes {
                   release {
@@ -101,7 +102,9 @@ jobs:
           }
           dependencies {
               implementation 'androidx.appcompat:appcompat:1.6.1'
+              implementation 'androidx.core:core:1.12.0'
               implementation 'androidx.webkit:webkit:1.9.0'
+              implementation 'androidx.work:work-runtime:2.9.0'
           }
           EOF
 
@@ -109,6 +112,9 @@ jobs:
           <?xml version="1.0" encoding="utf-8"?>
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
               <uses-permission android:name="android.permission.INTERNET" />
+              <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+              <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+              <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
               <application
                   android:allowBackup="true"
                   android:label="Vettar"
@@ -119,6 +125,7 @@ jobs:
                   <activity
                       android:name=".MainActivity"
                       android:exported="true"
+                      android:launchMode="singleTop"
                       android:configChanges="orientation|screenSize|keyboardHidden">
                       <intent-filter>
                           <action android:name="android.intent.action.MAIN" />
@@ -140,22 +147,578 @@ jobs:
           </resources>
           EOF
 
+          cat << 'EOF' > _vettar_apk/app/src/main/res/drawable/ic_stat_vettar.xml
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#00000000"
+                  android:strokeColor="#FFFFFF"
+                  android:strokeWidth="2"
+                  android:pathData="M12,4 A8,8 0 1,0 12,20 A8,8 0 1,0 12,4 Z" />
+              <path
+                  android:fillColor="#FFFFFF"
+                  android:pathData="M12,9.5 A2.5,2.5 0 1,0 12,14.5 A2.5,2.5 0 1,0 12,9.5 Z" />
+              <path
+                  android:strokeColor="#FFFFFF"
+                  android:strokeWidth="2"
+                  android:strokeLineCap="round"
+                  android:pathData="M12,2 L12,5.5 M12,18.5 L12,22 M2,12 L5.5,12 M18.5,12 L22,12" />
+          </vector>
+          EOF
+
+          cat << 'EOF' > _vettar_apk/app/src/main/java/dev/vettar/app/AlertPrefs.java
+          package dev.vettar.app;
+
+          import android.content.Context;
+          import android.content.SharedPreferences;
+          import org.json.JSONObject;
+
+          public class AlertPrefs {
+              private static final String PREF_NAME = "vettar_alerts_v1";
+
+              private static SharedPreferences prefs(Context ctx) {
+                  return ctx.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
+              }
+
+              public static boolean isSubEnabled(Context ctx) {
+                  return prefs(ctx).getBoolean("alert_sub", true);
+              }
+
+              public static boolean isApiEnabled(Context ctx) {
+                  return prefs(ctx).getBoolean("alert_api", true);
+              }
+
+              public static boolean isFxEnabled(Context ctx) {
+                  return prefs(ctx).getBoolean("alert_fx", true);
+              }
+
+              public static String getCurrency(Context ctx) {
+                  return prefs(ctx).getString("currency", "KRW");
+              }
+
+              public static float getFxThresholdPct(Context ctx) {
+                  return prefs(ctx).getFloat("fx_threshold_pct", 0.5f);
+              }
+
+              public static int getIntervalMin(Context ctx) {
+                  return Math.max(15, prefs(ctx).getInt("interval_min", 15));
+              }
+
+              public static String getLang(Context ctx) {
+                  return prefs(ctx).getString("lang", "ko");
+              }
+
+              public static long getLastCheckTs(Context ctx) {
+                  return prefs(ctx).getLong("last_check_ts", 0L);
+              }
+
+              public static void setLastCheckTs(Context ctx, long ts) {
+                  prefs(ctx).edit().putLong("last_check_ts", ts).apply();
+              }
+
+              public static boolean hasAskedPermission(Context ctx) {
+                  return prefs(ctx).getBoolean("asked_notif_perm", false);
+              }
+
+              public static void setAskedPermission(Context ctx, boolean asked) {
+                  prefs(ctx).edit().putBoolean("asked_notif_perm", asked).apply();
+              }
+
+              public static void saveSettings(
+                  Context ctx,
+                  boolean sub,
+                  boolean api,
+                  boolean fx,
+                  String currency,
+                  float thresholdPct,
+                  int intervalMin,
+                  String lang
+              ) {
+                  String safeCurr = (currency == null || currency.isEmpty()) ? "KRW" : currency;
+                  String safeLang = (lang == null || lang.isEmpty()) ? "ko" : lang;
+                  float safeThresh = thresholdPct < 0.1f ? 0.5f : thresholdPct;
+                  int safeInterval = Math.max(15, intervalMin);
+
+                  prefs(ctx).edit()
+                      .putBoolean("alert_sub", sub)
+                      .putBoolean("alert_api", api)
+                      .putBoolean("alert_fx", fx)
+                      .putString("currency", safeCurr)
+                      .putFloat("fx_threshold_pct", safeThresh)
+                      .putInt("interval_min", safeInterval)
+                      .putString("lang", safeLang)
+                      .apply();
+              }
+
+              public static String getString(Context ctx, String key, String def) {
+                  return prefs(ctx).getString(key, def);
+              }
+
+              public static void putString(Context ctx, String key, String val) {
+                  prefs(ctx).edit().putString(key, val).apply();
+              }
+
+              public static float getFloat(Context ctx, String key, float def) {
+                  return prefs(ctx).getFloat(key, def);
+              }
+
+              public static void putFloat(Context ctx, String key, float val) {
+                  prefs(ctx).edit().putFloat(key, val).apply();
+              }
+
+              public static String toJsonString(Context ctx, boolean hasPermission) {
+                  try {
+                      JSONObject obj = new JSONObject();
+                      obj.put("nativeApp", true);
+                      obj.put("sub", isSubEnabled(ctx));
+                      obj.put("api", isApiEnabled(ctx));
+                      obj.put("fx", isFxEnabled(ctx));
+                      obj.put("currency", getCurrency(ctx));
+                      obj.put("thresholdPct", (double) getFxThresholdPct(ctx));
+                      obj.put("intervalMin", getIntervalMin(ctx));
+                      obj.put("lang", getLang(ctx));
+                      obj.put("lastCheckTs", getLastCheckTs(ctx));
+                      obj.put("hasPermission", hasPermission);
+                      return obj.toString();
+                  } catch (Exception e) {
+                      return "{\"nativeApp\":true,\"sub\":true,\"api\":true,\"fx\":true}";
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > _vettar_apk/app/src/main/java/dev/vettar/app/NotificationHelper.java
+          package dev.vettar.app;
+
+          import android.Manifest;
+          import android.app.NotificationChannel;
+          import android.app.NotificationManager;
+          import android.app.PendingIntent;
+          import android.content.Context;
+          import android.content.Intent;
+          import android.content.pm.PackageManager;
+          import android.graphics.Color;
+          import android.os.Build;
+          import androidx.core.app.NotificationCompat;
+          import androidx.core.app.NotificationManagerCompat;
+          import androidx.core.content.ContextCompat;
+
+          public class NotificationHelper {
+              public static final String CHANNEL_ID = "vettar_price_alerts";
+
+              public static void ensureChannel(Context ctx) {
+                  if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                      NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+                      if (nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
+                          NotificationChannel ch = new NotificationChannel(
+                              CHANNEL_ID,
+                              "Vettar 시세 변동 알림",
+                              NotificationManager.IMPORTANCE_HIGH
+                          );
+                          ch.setDescription("AI 구독 요금, API 토큰 시세, 실시간 환율 변동 알림");
+                          ch.enableLights(true);
+                          ch.setLightColor(Color.parseColor("#F59E0B"));
+                          ch.enableVibration(true);
+                          nm.createNotificationChannel(ch);
+                      }
+                  }
+              }
+
+              public static boolean hasPermission(Context ctx) {
+                  if (Build.VERSION.SDK_INT >= 33) {
+                      return ContextCompat.checkSelfPermission(ctx, Manifest.permission.POST_NOTIFICATIONS)
+                          == PackageManager.PERMISSION_GRANTED;
+                  }
+                  return NotificationManagerCompat.from(ctx).areNotificationsEnabled();
+              }
+
+              public static void show(Context ctx, int notifId, String title, String body, String targetTab) {
+                  ensureChannel(ctx);
+                  if (!hasPermission(ctx)) return;
+
+                  Intent intent = new Intent(ctx, MainActivity.class);
+                  intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                  if (targetTab != null && !targetTab.isEmpty()) {
+                      intent.putExtra("open_tab", targetTab);
+                  }
+
+                  PendingIntent pi = PendingIntent.getActivity(
+                      ctx,
+                      notifId,
+                      intent,
+                      PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                  );
+
+                  NotificationCompat.Builder builder = new NotificationCompat.Builder(ctx, CHANNEL_ID)
+                      .setSmallIcon(R.drawable.ic_stat_vettar)
+                      .setColor(Color.parseColor("#F59E0B"))
+                      .setContentTitle(title)
+                      .setContentText(body)
+                      .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                      .setPriority(NotificationCompat.PRIORITY_HIGH)
+                      .setAutoCancel(true)
+                      .setContentIntent(pi);
+
+                  try {
+                      NotificationManagerCompat.from(ctx).notify(notifId, builder.build());
+                  } catch (SecurityException ignored) {
+                  }
+              }
+          }
+          EOF
+
+          cat << 'EOF' > _vettar_apk/app/src/main/java/dev/vettar/app/PriceMonitorWorker.java
+          package dev.vettar.app;
+
+          import android.content.Context;
+          import androidx.annotation.NonNull;
+          import androidx.work.Constraints;
+          import androidx.work.Data;
+          import androidx.work.ExistingPeriodicWorkPolicy;
+          import androidx.work.NetworkType;
+          import androidx.work.OneTimeWorkRequest;
+          import androidx.work.PeriodicWorkRequest;
+          import androidx.work.WorkManager;
+          import androidx.work.Worker;
+          import androidx.work.WorkerParameters;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
+          import java.io.BufferedReader;
+          import java.io.InputStreamReader;
+          import java.net.HttpURLConnection;
+          import java.net.URL;
+          import java.nio.charset.StandardCharsets;
+          import java.util.ArrayList;
+          import java.util.Iterator;
+          import java.util.List;
+          import java.util.Locale;
+          import java.util.concurrent.TimeUnit;
+
+          public class PriceMonitorWorker extends Worker {
+              private static final String UNIQUE_WORK = "vettar_price_monitor";
+              private static final String RADAR_URL = "https://vettar.vettar-hq.workers.dev/radar-status.json";
+              private static final String OPENROUTER_URL = "https://openrouter.ai/api/v1/models";
+              private static final String FX_URL = "https://open.er-api.com/v6/latest/USD";
+
+              private static final String[] FLAGSHIP_PREFIXES = {
+                  "openai/", "anthropic/", "google/", "deepseek/", "x-ai/", "perplexity/"
+              };
+
+              public PriceMonitorWorker(@NonNull Context context, @NonNull WorkerParameters params) {
+                  super(context, params);
+              }
+
+              public static void scheduleOrCancel(Context ctx) {
+                  WorkManager wm = WorkManager.getInstance(ctx);
+                  boolean anyEnabled = AlertPrefs.isSubEnabled(ctx)
+                      || AlertPrefs.isApiEnabled(ctx)
+                      || AlertPrefs.isFxEnabled(ctx);
+
+                  if (!anyEnabled) {
+                      wm.cancelUniqueWork(UNIQUE_WORK);
+                      return;
+                  }
+
+                  int intervalMin = AlertPrefs.getIntervalMin(ctx);
+                  Constraints constraints = new Constraints.Builder()
+                      .setRequiredNetworkType(NetworkType.CONNECTED)
+                      .build();
+
+                  PeriodicWorkRequest req = new PeriodicWorkRequest.Builder(
+                      PriceMonitorWorker.class,
+                      intervalMin,
+                      TimeUnit.MINUTES
+                  ).setConstraints(constraints).build();
+
+                  wm.enqueueUniquePeriodicWork(UNIQUE_WORK, ExistingPeriodicWorkPolicy.UPDATE, req);
+              }
+
+              public static void runNow(Context ctx) {
+                  Data input = new Data.Builder().putBoolean("manual", true).build();
+                  OneTimeWorkRequest req = new OneTimeWorkRequest.Builder(PriceMonitorWorker.class)
+                      .setInputData(input)
+                      .build();
+                  WorkManager.getInstance(ctx).enqueue(req);
+              }
+
+              @NonNull
+              @Override
+              public Result doWork() {
+                  Context ctx = getApplicationContext();
+                  boolean manual = getInputData().getBoolean("manual", false);
+                  boolean isKo = "ko".equals(AlertPrefs.getLang(ctx));
+                  int fired = 0;
+
+                  if (AlertPrefs.isSubEnabled(ctx)) {
+                      if (checkSubPricing(ctx, isKo)) fired++;
+                  }
+                  if (AlertPrefs.isApiEnabled(ctx)) {
+                      if (checkApiPricing(ctx, isKo)) fired++;
+                  }
+                  if (AlertPrefs.isFxEnabled(ctx)) {
+                      if (checkFxRates(ctx, isKo)) fired++;
+                  }
+
+                  AlertPrefs.setLastCheckTs(ctx, System.currentTimeMillis());
+
+                  if (manual && fired == 0) {
+                      String title = isKo ? "Vettar 시세 체크 완료" : "Vettar Price Check Complete";
+                      String body = isKo
+                          ? "활성화된 항목에서 새로 감지된 가격 변동이 없습니다."
+                          : "No new price changes detected across enabled alerts.";
+                      NotificationHelper.show(ctx, 2000, title, body, "matcher");
+                  }
+
+                  return Result.success();
+              }
+
+              private boolean checkSubPricing(Context ctx, boolean isKo) {
+                  try {
+                      String raw = httpGet(RADAR_URL + "?t=" + System.currentTimeMillis());
+                      if (raw == null) return false;
+                      JSONObject root = new JSONObject(raw);
+                      JSONObject items = root.optJSONObject("items");
+                      if (items == null) return false;
+
+                      String prevRaw = AlertPrefs.getString(ctx, "snap_sub_hashes", "");
+                      JSONObject prev = prevRaw.isEmpty() ? null : new JSONObject(prevRaw);
+                      JSONObject current = new JSONObject();
+                      List<String> changed = new ArrayList<>();
+
+                      Iterator<String> keys = items.keys();
+                      while (keys.hasNext()) {
+                          String id = keys.next();
+                          JSONObject item = items.optJSONObject(id);
+                          if (item == null) continue;
+                          String hash = item.optString("priceHash", "");
+                          boolean drift = item.optBoolean("driftDetected", false);
+                          String sig = hash + "|" + drift;
+                          current.put(id, sig);
+
+                          if (prev != null && prev.has(id)) {
+                              String oldSig = prev.optString(id, "");
+                              boolean wasDrift = oldSig.endsWith("|true");
+                              if ((drift && !wasDrift) || (!hash.isEmpty() && !oldSig.startsWith(hash + "|"))) {
+                                  changed.add(id);
+                              }
+                          }
+                      }
+
+                      AlertPrefs.putString(ctx, "snap_sub_hashes", current.toString());
+
+                      if (!changed.isEmpty()) {
+                          String sample = joinSample(changed, 3);
+                          String title = isKo ? "AI 구독 요금 변동 감지" : "AI Subscription Price Change";
+                          String body = isKo
+                              ? sample + (changed.size() > 3 ? " 외 " + (changed.size() - 3) + "개" : "") + " 요금 페이지 변동이 감지되었습니다."
+                              : "Pricing update detected for " + sample + (changed.size() > 3 ? " +" + (changed.size() - 3) + " more" : "") + ".";
+                          NotificationHelper.show(ctx, 2001, title, body, "radar");
+                          return true;
+                      }
+                  } catch (Exception ignored) {
+                  }
+                  return false;
+              }
+
+              private boolean checkApiPricing(Context ctx, boolean isKo) {
+                  try {
+                      String raw = httpGet(OPENROUTER_URL);
+                      if (raw == null) return false;
+                      JSONObject root = new JSONObject(raw);
+                      JSONArray data = root.optJSONArray("data");
+                      if (data == null) return false;
+
+                      String prevRaw = AlertPrefs.getString(ctx, "snap_api_prices", "");
+                      JSONObject prev = prevRaw.isEmpty() ? null : new JSONObject(prevRaw);
+                      JSONObject current = new JSONObject();
+                      List<String> changed = new ArrayList<>();
+
+                      for (int i = 0; i < data.length(); i++) {
+                          JSONObject m = data.optJSONObject(i);
+                          if (m == null) continue;
+                          String id = m.optString("id", "");
+                          if (!isFlagshipModel(id)) continue;
+                          JSONObject pricing = m.optJSONObject("pricing");
+                          if (pricing == null) continue;
+
+                          double pIn = parseSafeDouble(pricing.optString("prompt", "0"));
+                          double pOut = parseSafeDouble(pricing.optString("completion", "0"));
+                          String sig = String.format(Locale.US, "%.10f|%.10f", pIn, pOut);
+                          current.put(id, sig);
+
+                          if (prev != null && prev.has(id)) {
+                              String oldSig = prev.optString(id, "");
+                              if (!sig.equals(oldSig)) {
+                                  String shortName = id.contains("/") ? id.substring(id.indexOf('/') + 1) : id;
+                                  changed.add(shortName);
+                              }
+                          }
+                      }
+
+                      AlertPrefs.putString(ctx, "snap_api_prices", current.toString());
+
+                      if (!changed.isEmpty()) {
+                          String sample = joinSample(changed, 2);
+                          String title = isKo ? "LLM API 토큰 시세 변동" : "LLM API Token Price Change";
+                          String body = isKo
+                              ? sample + (changed.size() > 2 ? " 외 " + (changed.size() - 2) + "개 모델" : "") + " 토큰 단가가 변경되었습니다."
+                              : "Token pricing updated for " + sample + (changed.size() > 2 ? " +" + (changed.size() - 2) + " more" : "") + ".";
+                          NotificationHelper.show(ctx, 2002, title, body, "api");
+                          return true;
+                      }
+                  } catch (Exception ignored) {
+                  }
+                  return false;
+              }
+
+              private boolean checkFxRates(Context ctx, boolean isKo) {
+                  try {
+                      String raw = httpGet(FX_URL);
+                      if (raw == null) return false;
+                      JSONObject root = new JSONObject(raw);
+                      JSONObject rates = root.optJSONObject("rates");
+                      if (rates == null) return false;
+
+                      String curr = AlertPrefs.getCurrency(ctx);
+                      if ("USD".equals(curr)) curr = "KRW";
+                      if (!rates.has(curr)) return false;
+
+                      float newRate = (float) rates.optDouble(curr, -1.0);
+                      if (newRate <= 0f) return false;
+
+                      String prevCurr = AlertPrefs.getString(ctx, "snap_fx_curr", "");
+                      float prevRate = AlertPrefs.getFloat(ctx, "snap_fx_rate", -1f);
+                      float thresholdPct = AlertPrefs.getFxThresholdPct(ctx);
+
+                      if (!curr.equals(prevCurr) || prevRate <= 0f) {
+                          AlertPrefs.putString(ctx, "snap_fx_curr", curr);
+                          AlertPrefs.putFloat(ctx, "snap_fx_rate", newRate);
+                          return false;
+                      }
+
+                      double diff = newRate - prevRate;
+                      double pct = (diff / prevRate) * 100.0;
+                      if (Math.abs(pct) >= thresholdPct) {
+                          AlertPrefs.putFloat(ctx, "snap_fx_rate", newRate);
+                          String sign = diff >= 0 ? "+" : "";
+                          String rateText = ("KRW".equals(curr) || "JPY".equals(curr))
+                              ? String.format(Locale.US, "%,.1f", newRate)
+                              : String.format(Locale.US, "%.3f", newRate);
+                          String diffText = ("KRW".equals(curr) || "JPY".equals(curr))
+                              ? String.format(Locale.US, "%s%.1f", sign, diff)
+                              : String.format(Locale.US, "%s%.3f", sign, diff);
+                          String pctText = String.format(Locale.US, "%s%.2f%%", sign, pct);
+
+                          String title = isKo
+                              ? "실시간 환율 변동 (USD/" + curr + ")"
+                              : "FX Rate Alert (USD/" + curr + ")";
+                          String body = isKo
+                              ? "현재 1 USD = " + rateText + " " + curr + " (" + diffText + ", " + pctText + ")"
+                              : "1 USD = " + rateText + " " + curr + " (" + diffText + ", " + pctText + ")";
+                          NotificationHelper.show(ctx, 2003, title, body, "matcher");
+                          return true;
+                      }
+                  } catch (Exception ignored) {
+                  }
+                  return false;
+              }
+
+              private boolean isFlagshipModel(String id) {
+                  String lower = id.toLowerCase(Locale.US);
+                  for (String p : FLAGSHIP_PREFIXES) {
+                      if (lower.startsWith(p)) return true;
+                  }
+                  return false;
+              }
+
+              private double parseSafeDouble(String s) {
+                  try {
+                      double v = Double.parseDouble(s);
+                      return v < 0 ? 0.0 : v;
+                  } catch (Exception e) {
+                      return 0.0;
+                  }
+              }
+
+              private String joinSample(List<String> list, int limit) {
+                  StringBuilder sb = new StringBuilder();
+                  int n = Math.min(list.size(), limit);
+                  for (int i = 0; i < n; i++) {
+                      if (i > 0) sb.append(", ");
+                      sb.append(list.get(i));
+                  }
+                  return sb.toString();
+              }
+
+              private String httpGet(String urlStr) {
+                  HttpURLConnection conn = null;
+                  try {
+                      URL url = new URL(urlStr);
+                      conn = (HttpURLConnection) url.openConnection();
+                      conn.setRequestMethod("GET");
+                      conn.setConnectTimeout(15000);
+                      conn.setReadTimeout(15000);
+                      conn.setRequestProperty("User-Agent", "VettarAndroid/1.1");
+                      int code = conn.getResponseCode();
+                      if (code < 200 || code >= 300) return null;
+
+                      StringBuilder sb = new StringBuilder();
+                      try (BufferedReader br = new BufferedReader(
+                          new InputStreamReader(conn.getInputStream(), StandardCharsets.UTF_8)
+                      )) {
+                          String line;
+                          while ((line = br.readLine()) != null) {
+                              sb.append(line);
+                          }
+                      }
+                      return sb.toString();
+                  } catch (Exception e) {
+                      return null;
+                  } finally {
+                      if (conn != null) conn.disconnect();
+                  }
+              }
+          }
+          EOF
+
           cat << 'EOF' > _vettar_apk/app/src/main/java/dev/vettar/app/MainActivity.java
           package dev.vettar.app;
 
+          import android.Manifest;
+          import android.content.Intent;
           import android.graphics.Color;
+          import android.net.Uri;
+          import android.os.Build;
           import android.os.Bundle;
+          import android.provider.Settings;
+          import android.webkit.JavascriptInterface;
+          import android.webkit.WebResourceRequest;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import android.webkit.WebViewClient;
+          import androidx.annotation.NonNull;
           import androidx.appcompat.app.AppCompatActivity;
+          import androidx.core.app.ActivityCompat;
 
           public class MainActivity extends AppCompatActivity {
+              private static final int REQ_NOTIF = 1001;
+              private static final String APP_HOST = "vettar.vettar-hq.workers.dev";
               private WebView webView;
+              private String pendingTab = null;
 
               @Override
               protected void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
+                  NotificationHelper.ensureChannel(this);
+
+                  if (getIntent() != null) {
+                      pendingTab = getIntent().getStringExtra("open_tab");
+                  }
+
                   webView = new WebView(this);
                   webView.setBackgroundColor(Color.parseColor("#0A0B0E"));
                   WebSettings s = webView.getSettings();
@@ -163,9 +726,127 @@ jobs:
                   s.setDomStorageEnabled(true);
                   s.setLoadWithOverviewMode(true);
                   s.setUseWideViewPort(true);
-                  webView.setWebViewClient(new WebViewClient());
+
+                  webView.addJavascriptInterface(new VettarBridge(), "VettarNative");
+                  webView.setWebViewClient(new WebViewClient() {
+                      @Override
+                      public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
+                          Uri uri = request.getUrl();
+                          String host = uri.getHost();
+                          if (host != null && host.equalsIgnoreCase(APP_HOST)) {
+                              return false;
+                          }
+                          try {
+                              startActivity(new Intent(Intent.ACTION_VIEW, uri));
+                              return true;
+                          } catch (Exception e) {
+                              return false;
+                          }
+                      }
+
+                      @Override
+                      public void onPageFinished(WebView view, String url) {
+                          super.onPageFinished(view, url);
+                          notifyWebNativeReady();
+                          if (pendingTab != null && !pendingTab.isEmpty()) {
+                              String safeTab = pendingTab.replaceAll("[^a-z]", "");
+                              pendingTab = null;
+                              view.evaluateJavascript(
+                                  "if(window.switchTab) window.switchTab('" + safeTab + "');",
+                                  null
+                              );
+                          }
+                      }
+                  });
+
                   setContentView(webView);
-                  webView.loadUrl("https://vettar.vettar-hq.workers.dev");
+                  webView.loadUrl("https://" + APP_HOST);
+
+                  if (Build.VERSION.SDK_INT >= 33 && !NotificationHelper.hasPermission(this)
+                      && !AlertPrefs.hasAskedPermission(this)) {
+                      AlertPrefs.setAskedPermission(this, true);
+                      ActivityCompat.requestPermissions(
+                          this,
+                          new String[]{ Manifest.permission.POST_NOTIFICATIONS },
+                          REQ_NOTIF
+                      );
+                  }
+
+                  PriceMonitorWorker.scheduleOrCancel(this);
+              }
+
+              @Override
+              protected void onNewIntent(Intent intent) {
+                  super.onNewIntent(intent);
+                  setIntent(intent);
+                  if (intent != null) {
+                      String tab = intent.getStringExtra("open_tab");
+                      if (tab != null && !tab.isEmpty() && webView != null) {
+                          String safeTab = tab.replaceAll("[^a-z]", "");
+                          webView.post(() -> webView.evaluateJavascript(
+                              "if(window.switchTab) window.switchTab('" + safeTab + "');",
+                              null
+                          ));
+                      }
+                  }
+              }
+
+              @Override
+              protected void onResume() {
+                  super.onResume();
+                  notifyWebNativeReady();
+              }
+
+              @Override
+              public void onRequestPermissionsResult(
+                  int requestCode,
+                  @NonNull String[] permissions,
+                  @NonNull int[] grantResults
+              ) {
+                  super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+                  if (requestCode == REQ_NOTIF) {
+                      PriceMonitorWorker.scheduleOrCancel(this);
+                      notifyWebNativeReady();
+                  }
+              }
+
+              private void notifyWebNativeReady() {
+                  if (webView != null) {
+                      webView.post(() -> webView.evaluateJavascript(
+                          "if(window.onVettarNativeReady) window.onVettarNativeReady();",
+                          null
+                      ));
+                  }
+              }
+
+              private void askOrOpenNotificationSettings() {
+                  if (Build.VERSION.SDK_INT >= 33 && !NotificationHelper.hasPermission(this)) {
+                      boolean canAsk = !AlertPrefs.hasAskedPermission(this)
+                          || ActivityCompat.shouldShowRequestPermissionRationale(
+                              this, Manifest.permission.POST_NOTIFICATIONS
+                          );
+                      if (canAsk) {
+                          AlertPrefs.setAskedPermission(this, true);
+                          ActivityCompat.requestPermissions(
+                              this,
+                              new String[]{ Manifest.permission.POST_NOTIFICATIONS },
+                              REQ_NOTIF
+                          );
+                          return;
+                      }
+                  }
+                  try {
+                      Intent intent;
+                      if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                          intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                          intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                      } else {
+                          intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                          intent.setData(Uri.fromParts("package", getPackageName(), null));
+                      }
+                      startActivity(intent);
+                  } catch (Exception ignored) {
+                  }
               }
 
               @Override
@@ -174,6 +855,69 @@ jobs:
                       webView.goBack();
                   } else {
                       super.onBackPressed();
+                  }
+              }
+
+              public class VettarBridge {
+                  @JavascriptInterface
+                  public boolean isNativeApp() {
+                      return true;
+                  }
+
+                  @JavascriptInterface
+                  public String getAlertSettings() {
+                      return AlertPrefs.toJsonString(
+                          MainActivity.this,
+                          NotificationHelper.hasPermission(MainActivity.this)
+                      );
+                  }
+
+                  @JavascriptInterface
+                  public void updateAlertSettings(
+                      boolean sub,
+                      boolean api,
+                      boolean fx,
+                      String currency,
+                      float thresholdPct,
+                      int intervalMin,
+                      String lang
+                  ) {
+                      AlertPrefs.saveSettings(
+                          MainActivity.this,
+                          sub, api, fx, currency, thresholdPct, intervalMin, lang
+                      );
+                      PriceMonitorWorker.scheduleOrCancel(MainActivity.this);
+                      if ((sub || api || fx) && !NotificationHelper.hasPermission(MainActivity.this)) {
+                          runOnUiThread(() -> askOrOpenNotificationSettings());
+                      }
+                  }
+
+                  @JavascriptInterface
+                  public void requestNotificationPermission() {
+                      runOnUiThread(() -> askOrOpenNotificationSettings());
+                  }
+
+                  @JavascriptInterface
+                  public void sendTestNotification() {
+                      if (!NotificationHelper.hasPermission(MainActivity.this)) {
+                          runOnUiThread(() -> askOrOpenNotificationSettings());
+                          return;
+                      }
+                      boolean isKo = "ko".equals(AlertPrefs.getLang(MainActivity.this));
+                      String title = isKo ? "Vettar 실시간 알림 테스트" : "Vettar Alert Test";
+                      String body = isKo
+                          ? "구독 요금 · API 시세 · 환율 변동 시 이렇게 알림이 도착합니다."
+                          : "You will be notified like this when prices or FX rates change.";
+                      NotificationHelper.show(MainActivity.this, 2099, title, body, "matcher");
+                  }
+
+                  @JavascriptInterface
+                  public void runCheckNow() {
+                      if (!NotificationHelper.hasPermission(MainActivity.this)) {
+                          runOnUiThread(() -> askOrOpenNotificationSettings());
+                          return;
+                      }
+                      PriceMonitorWorker.runNow(MainActivity.this);
                   }
               }
           }
@@ -210,17 +954,24 @@ jobs:
                   f.write(make_png(sz))
           '
 
-          cd _vettar_apk
-          if [ ! -f gradlew ]; then
-            gradle wrapper --gradle-version 8.5 --no-daemon
-          fi
-          chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
-          find app/build/outputs/apk -name "*.apk" -exec ls -lh {} +
+          (
+            cd _vettar_apk
+            if [ ! -f gradlew ]; then
+              gradle wrapper --gradle-version 8.5 --no-daemon
+            fi
+            chmod +x gradlew
+            ./gradlew assembleDebug --no-daemon
+          )
+
+          FOUND_APK=$(find _vettar_apk/app/build/outputs/apk -name "*.apk" | head -n 1)
+          echo "FOUND_APK=$FOUND_APK"
+          test -n "$FOUND_APK"
+          cp "$FOUND_APK" Vettar.apk
+          ls -lh Vettar.apk
 
       - name: Upload Vettar.apk Artifact
         uses: actions/upload-artifact@v4
         with:
           name: Vettar-APK
-          path: _vettar_apk/app/build/outputs/apk/debug/*.apk
+          path: Vettar.apk
           retention-days: 30
